@@ -1,0 +1,9 @@
+export const DEFAULT_REF = 'origin/develop';
+export const EPICS_FOLDER = 'docs/epics/';
+export const SPECS_FOLDER = 'docs/specs/';
+export const APPROVED = 'approved';
+export const NO_QUESTIONS = 'None.';
+export const PROPOSAL_MARKER = '[P]';
+export const REQUIRED_SECTIONS = ['Goal', 'Scope', 'Acceptance criteria', 'Tests', 'Open questions'];
+export const STORY_ROW = /^\| \*\*(E\d+-\d+)\./gm;
+export const MERGED_STORY_LINE = /^Story: (E\d+-\d+)$/gm;
