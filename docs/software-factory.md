@@ -15,6 +15,7 @@ Items marked **[P]** are proposals to confirm during the pilot.
 | Area | Decision |
 |---|---|
 | Branches | `develop` is the default branch and receives every PR. `main` mirrors production |
+| Releases | The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` |
 | Release unit | One whole epic, once every story has an approved spec |
 | Start | The product owner says "start factory on epic 0" |
 | Isolation | One Claude Code cloud session, and so one VM, per story |
@@ -105,7 +106,7 @@ No study found shows that role specialists beat generic agents. The last row que
 
 | Risk | Response |
 |---|---|
-| GitHub does not offer branch protection for this private repository on its current plan, so nothing technically stops a push or merge to `develop` | Upgrade to GitHub Pro or make the repository public before automatic merging |
+| GitHub does not offer branch protection for this private repository on its current plan, so nothing technically stops a push or merge to `develop`, even when CI fails | During the pilot, the product owner merges every PR and checks CI first. Upgrade to GitHub Pro or make the repository public before automatic merging |
 | Pro's limits run out mid-story | One story at a time; record usage in the pilot |
 | Agents weaken tests or checks to pass | The reviewer looks for this, and the product owner reviews every such change |
 | Agents' commits carry the product owner's GitHub identity, so a required approval could lock them out | Use a required check and manual merging instead |
@@ -131,6 +132,5 @@ If workflows do not run in the cloud, the main session calls the same three agen
 | # | Decision | Needed before |
 |---|---|---|
 | 1 | GitHub Pro, or a public repository | Automatic merging |
-| 2 | How `develop` reaches `main` | E0-13 |
-| 3 | How a stopped story notifies the product owner, beyond the session itself | Automatic chaining |
-| 4 | Whether Claude Pro is enough | After the pilot |
+| 2 | How a stopped story notifies the product owner, beyond the session itself | Automatic chaining |
+| 3 | Whether Claude Pro is enough | After the pilot |

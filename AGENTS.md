@@ -25,7 +25,7 @@ The repository contains documentation only. The PRD's proposed items have been a
 
 ## Branches and specs
 
-- `develop` is the default branch. Branch from it and open every PR against it. `main` mirrors production; never commit to it directly.
+- `develop` is the default branch. Branch from it and open every PR against it. `main` mirrors production and changes only through a release PR from `develop`, merged by the user with a merge commit.
 - Never push directly to `develop` or merge a PR unless the user asks.
 - A story needs an approved spec in `docs/specs/` before implementation. Only the user approves specs: never set a spec to `approved` unless they ask for that spec by name.
 - End the commit message of story work with a line such as `Story: E0-1`.
