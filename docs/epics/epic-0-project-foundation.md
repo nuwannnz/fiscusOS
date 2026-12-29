@@ -7,7 +7,7 @@
 | Story | Accepted when |
 |---|---|
 | **E0-1. Workspace** | Git, Nx and pnpm are set up with strict TypeScript and pinned versions. One command installs a fresh clone |
-| **E0-2. Lint and format** | One command each. Prettier formats |
+| **E0-2. Lint and format** | One command each. Prettier formats. Lint rejects single-letter variable names, and constants defined outside a `constants/` folder. Tests prove it |
 | **E0-3. Unit tests** | One command runs Vitest, with one unit and one property-based example |
 | **E0-4. Module boundaries** | Imports follow architecture section 3, and `core` has no runtime dependencies. Tests prove that violations fail |
 | **E0-5. Raw value rule** | Lint rejects raw `number`, `string` and `bigint` in public domain and application signatures. Tests prove it |
