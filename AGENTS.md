@@ -4,11 +4,11 @@ Shared instructions for any coding agent working in this repository.
 
 ## Project
 
-fiscusOS is an open-source, multi-tenant bookkeeping and accounting platform. Read [docs/project-brief.md](docs/project-brief.md) before starting work; it is the source of truth for vision and scope. [docs/PRD.md](docs/PRD.md) holds the detailed first-release requirements; its open questions (section 12) are not yet fully decided. [docs/architecture.md](docs/architecture.md) holds the stack, design rules and open technical decisions.
+fiscusOS is an open-source, multi-tenant bookkeeping and accounting platform. Read [docs/project-brief.md](docs/project-brief.md) before starting work; it is the source of truth for vision and scope. [docs/PRD.md](docs/PRD.md) holds the detailed first-release requirements; its open questions (section 12) are not yet fully decided. [docs/architecture.md](docs/architecture.md) holds the stack, design rules and open technical decisions. [docs/software-factory.md](docs/software-factory.md) describes how cloud agents build approved epics.
 
 ## Current state
 
-The repository contains documentation only. The PRD's proposed items have been accepted, and Epics 0 to 3 are specified in [docs/epics/](docs/epics/README.md) and approved. Implementation has not started; the first story is E0-1. The tech stack and architecture are decided and recorded in `docs/architecture.md`, whose detailed design is a draft for review. No code has been scaffolded, and build/test commands do not exist yet.
+The repository contains documentation only. The PRD's proposed items have been accepted, and Epics 0 to 3 are specified in [docs/epics/](docs/epics/README.md) and approved. Implementation has not started; the first story is E0-1. Epic 0 is the pilot for the software factory, which starts only when every story in the epic has an approved spec. The tech stack and architecture are decided and recorded in `docs/architecture.md`, whose detailed design is a draft for review. No code has been scaffolded, and build/test commands do not exist yet.
 
 ## Working rules
 
@@ -22,6 +22,13 @@ The repository contains documentation only. The PRD's proposed items have been a
 - Use TDD: write a failing test first. Prove database guarantees against real Postgres, not mocks.
 - The platform is multi-tenant: consider tenant separation in any design or code that handles data.
 - Favour simple, intuitive user experiences, without dropping the accounting features behind them.
+
+## Branches and specs
+
+- `develop` is the default branch. Branch from it and open every PR against it. `main` mirrors production and changes only through a release PR from `develop`, merged by the user with a merge commit.
+- Never push directly to `develop` or merge a PR unless the user asks.
+- A story needs an approved spec in `docs/specs/` before implementation. Only the user approves specs: never set a spec to `approved` unless they ask for that spec by name.
+- End the commit message of story work with a line such as `Story: E0-1`.
 
 ## Coding standards
 
