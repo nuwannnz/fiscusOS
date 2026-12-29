@@ -15,7 +15,8 @@ Epics run in order, and so do stories unless they are independent.
 
 - **One story is one PR of around 200 changed lines at most**, including tests. Lockfiles and generated files do not count.
 - If a story will clearly exceed that, split it before starting. Never drop tests to fit.
-- Each PR leaves the main branch working. Unfinished features are not reachable by users.
+- Each story needs an approved spec before it is built. See [the software factory](../software-factory.md).
+- Each PR targets `develop` and leaves it working. Unfinished features are not reachable by users.
 
 ## Done means
 
