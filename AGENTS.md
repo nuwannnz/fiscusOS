@@ -23,6 +23,14 @@ The repository contains documentation only. The PRD's proposed items have been a
 - The platform is multi-tenant: consider tenant separation in any design or code that handles data.
 - Favour simple, intuitive user experiences, without dropping the accounting features behind them.
 
+## Coding standards
+
+These apply to all code, including tests. Lint enforces what it can (story E0-2); agents and reviewers enforce the rest.
+
+- **No single-letter variable names.** This includes loop counters, callback parameters and caught errors: `index`, not `i`; `error`, not `e`.
+- **Constants, helpers and utils live in their own folders** (`constants/`, `helpers/`, `utils/`), never in the file that uses them. Keep each folder inside the package and layer it serves, so import rules still hold.
+- **Comment only when naming cannot explain the code.** Improve the name first. Keep any comment short, and never restate what the code does.
+
 ## Keeping docs current
 
 - Project documentation lives in `docs/`.
