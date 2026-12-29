@@ -16,7 +16,7 @@
 | **E0-8. Docker Compose** | One command starts Postgres, API and web with live reload. No secrets are committed |
 | **E0-9. Integration tests** | One command tests against a temporary Postgres 19 and cleans up |
 | **E0-10. Playwright** | One command runs a smoke and accessibility test against Compose. Failures keep a trace |
-| **E0-11. CI** | Every check runs, in parallel where independent. Any failure blocks merging |
+| **E0-11. CI** | Every check runs, in parallel where independent. Any failure is clearly shown. During the pilot it warns only; enforced blocking is needed before automatic merging |
 | **E0-12. PR checks** | CI warns above 200 changed lines and checks Conventional Commits |
 | **E0-13. Versioning** | Nx Release creates one product version, changelog and tag, starting at `0.1.0`. Nothing publishes automatically |
 | **E0-14. Contributor guide** | README covers setup and commands. `AGENTS.md` is current |
