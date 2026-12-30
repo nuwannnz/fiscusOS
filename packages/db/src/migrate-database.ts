@@ -5,6 +5,7 @@ import {
   MIGRATION_ROLE,
   MIGRATIONS_FOLDER,
 } from "./constants/database.js";
+import { checkMigrationHistory } from "./helpers/check-migration-history.js";
 import { withClient } from "./helpers/with-client.js";
 
 export const migrateDatabase = ({
@@ -22,5 +23,6 @@ export const migrateDatabase = ({
     }
     // Drizzle takes no lock. Closing the connection releases this one.
     await client.query("SELECT pg_advisory_lock($1)", [MIGRATION_LOCK_KEY]);
+    await checkMigrationHistory(client, migrationsFolder);
     await migrate(drizzle(client), { migrationsFolder });
   });

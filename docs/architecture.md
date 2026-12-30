@@ -357,7 +357,7 @@ Real books require managed Postgres with point-in-time recovery, encryption, and
 
 ### Migrations
 
-Reviewed SQL migrations run as a separate step with the migration role, never from the application role. A setup step, using an administrator connection, creates the database and makes the migration role its owner. All pending migrations run in one transaction under an advisory lock, and there is no undo. CI tests upgrades from the previous release (AI-13). Migrations never rewrite posted entries.
+Reviewed SQL migrations run as a separate step with the migration role, never from the application role. A setup step, using an administrator connection, creates the database and makes the migration role its owner. All pending migrations run in one transaction under an advisory lock, and there is no undo. Before applying any, the step compares the database's history with the files, and refuses if an applied migration was changed or removed, or a pending one is dated earlier than an applied one. CI tests upgrades from the previous release, the highest version tag (AI-13). Migrations never rewrite posted entries.
 
 Forced RLS also restricts the table owner, and tenant tables have no policy for it. A migration that changes tenant data therefore sees no rows unless it allows for this.
 

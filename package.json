@@ -21,6 +21,7 @@
     "release:tag": "node tools/release/tag.mjs",
     "test": "nx run-many --target=test --output-style=static",
     "test:integration": "nx run-many --target=test:integration --output-style=static",
+    "test:upgrade": "pnpm --filter @fiscus-os/db test:upgrade",
     "e2e": "pnpm --filter @fiscus-os/e2e e2e",
     "db:setup": "pnpm --filter @fiscus-os/db db:setup",
     "db:migrate": "pnpm --filter @fiscus-os/db db:migrate",

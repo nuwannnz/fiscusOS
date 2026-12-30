@@ -39,7 +39,7 @@ Ctrl+C stops live reload but not the containers. `pnpm dev:down` stops them and 
 `pnpm dev` runs the first two commands for you.
 
 - `pnpm db:setup` creates the database and its migration, application and platform roles, using an administrator connection. It can be run again safely.
-- `pnpm db:migrate` applies pending migrations as the migration role.
+- `pnpm db:migrate` applies pending migrations as the migration role. It refuses, and changes nothing, if an applied migration was changed or removed, or if a pending one is dated earlier than one already applied.
 - `pnpm db:generate --name <name>` creates a migration after a schema change. Add `--custom` for an empty file to write SQL by hand.
 
 To run them yourself against the Postgres from `pnpm dev`, set these local-only values:
@@ -62,6 +62,7 @@ Review the SQL before committing it. There is no undo: fix a mistake with a new 
 | `pnpm typecheck` | Types | No |
 | `pnpm test` | Unit tests | No |
 | `pnpm test:integration` | Tests against a temporary Postgres | Yes |
+| `pnpm test:upgrade` | Upgrading a database from the previous release | Yes, once a release exists |
 | `pnpm test:dev` | The development environment | Yes |
 | `pnpm e2e` | Browser and accessibility tests | Yes |
 | `pnpm test:lint-rules` | The custom lint rules | No |
@@ -88,8 +89,10 @@ Maintainers only. Neither command pushes:
 ## Common problems
 
 - **Wrong Node version:** `pnpm install` stops with an unsupported engine error. Switch to the version in [.nvmrc](.nvmrc).
-- **Docker not running:** `pnpm dev`, `pnpm test:integration`, `pnpm test:dev` and `pnpm e2e` fail. Start Docker and retry.
+- **Docker not running:** `pnpm dev`, `pnpm test:integration`, `pnpm test:upgrade`, `pnpm test:dev` and `pnpm e2e` fail. Start Docker and retry.
 - **Migrating failed:** `pnpm dev` stops before the API starts. Read `docker compose logs migrate`.
+- **A migration is refused:** the message names it. Restore an applied file that was changed or removed. Generate an out-of-order one again on the latest `develop`. This also happens after switching to a branch that lacks a migration your local database already has: switch back.
+- **The upgrade check cannot find the previous release:** the clone does not have the full history. Run `git fetch --unshallow --tags`.
 - **The API does not start:** it needs its database, and refuses a role with more privileges than `fiscus_application` should have. Read `docker compose logs api`.
 - **Port in use:** the app needs ports 3000, 5173 and 5432. Choose others like this, which also works with `pnpm e2e`:
 
