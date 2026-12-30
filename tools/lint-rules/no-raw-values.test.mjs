@@ -187,3 +187,12 @@ test("rejects raw type arguments of a base type", () =>
     "export interface Lines extends Array<number> {}",
     "export interface Names extends Set<string> {}",
   ));
+
+test("rejects raw types behind conditional and indexed access types", () =>
+  rejects(
+    "export declare function get<Item>(item: Item): Item extends true ? string : number;",
+    "export type Get<Item> = Item extends true ? string : number;",
+    "export interface Entry<Item> { value: Item extends true ? string : boolean }",
+    "export type Get<Item> = Item extends true ? Item : string;",
+    "export declare function get<Item extends { a: string }>(): Item['a'];",
+  ));

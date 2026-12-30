@@ -41,12 +41,20 @@ export const findRawValues = (checker, sourceFile) => {
       for (const member of type.types) walk(member, node);
       return;
     }
-    if (type.isTypeParameter()) {
+    const { TypeParameter, IndexedAccess, Conditional } = ts.TypeFlags;
+    if (type.flags & (TypeParameter | IndexedAccess)) {
       const constraint = checker.getBaseConstraintOfType(type);
       if (constraint) walk(constraint, node);
       return;
     }
     for (const argument of type.aliasTypeArguments ?? []) walk(argument, node);
+    // The base constraint of a conditional type can drop a raw branch.
+    if (type.flags & Conditional) {
+      const { trueType, falseType } = type.root.node;
+      for (const branch of [trueType, falseType]) {
+        walk(checker.getTypeFromTypeNode(branch), node);
+      }
+    }
     if (!(type.flags & ts.TypeFlags.Object)) return;
     const isReference = type.objectFlags & ts.ObjectFlags.Reference;
     if (isReference) {
