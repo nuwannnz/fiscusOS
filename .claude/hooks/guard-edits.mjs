@@ -9,10 +9,10 @@ const readAgent = () => {
   }
 };
 
-const isCloudSession = process.env.CLAUDE_CODE_REMOTE === 'true';
+const isFactorySession = [process.env.CLAUDE_CODE_REMOTE, process.env.FACTORY_SESSION].includes('true');
 const { agent_id: agentId, agent_type: agentType } = readAgent();
 
-if (isCloudSession && !(agentId && agentType === 'builder')) {
-  console.error('Only the builder agent may edit files in a cloud session. Report what needs to change instead.');
+if (isFactorySession && !(agentId && agentType === 'builder')) {
+  console.error('Only the builder agent may edit files in a factory session. Report what needs to change instead.');
   process.exit(BLOCKED);
 }
