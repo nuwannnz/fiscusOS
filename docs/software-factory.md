@@ -73,6 +73,20 @@ If a PR merges but the next story does not start, run the Factory workflow from 
 
 New stories use the Story issue template.
 
+### Creating a story
+
+The `create-story` skill writes stories, so that size problems are found before approval instead of during a build:
+
+1. It drafts the spec, and the `planner` agent plans it against the current code.
+2. The planner estimates the added and deleted lines of each file. If the total is over 1000 changed lines, the skill splits the story and plans each part again, until every part fits. A story goes over 1000 only if the product owner approves a higher limit in its spec.
+3. It checks that every dependency is listed and will exist: other stories, packages, services, settings and secrets. New packages are listed as choices to approve, and stories that must come first become "Blocked by" links.
+4. It checks that the epic has at most 5 stories, counting closed ones. If the new stories do not fit, the product owner decides how to divide the epic.
+5. It creates the issues without `approved`, and reports each estimate.
+
+The estimate is a judgement, so the planner makes it again when the story is built. The workflow script adds up the files and stops before building if the total is over the limit, or there is no estimate. Once building starts, the estimate is not a cap: the builder finishes, and the PR compares the estimate with the actual lines.
+
+### Approving a story
+
 - **Only the product owner approves a spec**, by adding `approved`. Agents never do. The factory ignores `approved` and `factory: go` if anyone but the repository owner added them, and refuses stories the owner did not write.
 - An open question or a **[P]** marker blocks approval.
 - Editing a story's text or title removes `approved`, so a changed spec is always approved again.
@@ -115,7 +129,8 @@ The session stops and reports, instead of guessing, when:
 
 - the spec is ambiguous or conflicts with the architecture
 - findings remain after 2 fix rounds
-- the change will clearly exceed about 200 lines
+- at planning, the estimate is over 1000 changed lines, or over a higher limit the spec approves, because the story grew or the code changed since it was created. The issue comment includes the estimate for each file
+- the plan has no estimate
 - an agent fails or a usage limit is reached
 
 ## 5. Environment

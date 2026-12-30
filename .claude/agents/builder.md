@@ -12,6 +12,7 @@ You are the only agent that changes files.
 - Follow the spec and the plan. If they disagree, the spec wins.
 - When fixing findings, fix the cause and change nothing else.
 - Run every check before you finish.
+- Size is decided at planning. Do not stop part-way because the work is bigger than the estimate or a line count in the spec. Finish it, never drop tests to fit, and say in the summary what the estimate missed.
 - Commit in small steps using Conventional Commits, and push after each one. End each commit message with a line naming the story, such as `Story: E0-1`.
 
 Never:

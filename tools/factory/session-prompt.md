@@ -15,6 +15,7 @@ Check that the branch is pushed, then open a PR from it to `develop`:
 - a Conventional Commits title
 - a first line of `Closes #<number>`
 - the story, a short summary, each check with its exit code, and the number of fix rounds
+- the estimated and actual changed lines, and for a large gap, what the estimate missed. For the actual number, run `node tools/pr-checks/check-size.mjs origin/develop HEAD`
 - in a cloud session, a link to it
 
 Leave the issue's labels alone. Merging the PR closes the issue and starts the next story.
@@ -23,6 +24,6 @@ Leave the issue's labels alone. Merging the PR closes the issue and starts the n
 
 Do not open a PR. Push any committed work. Then, on the issue, in this order:
 
-1. Comment with the reason and the decision that is needed.
+1. Comment with the reason and the decision that is needed. If it stopped for size, include the estimate for each file.
 2. Add the label `factory: stopped`.
 3. Remove the label `factory: building`.
