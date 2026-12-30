@@ -227,6 +227,15 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - Support access uses the application role in a read-only transaction, after checking for a current grant.
 - A CI check fails if a tenant table lacks RLS or `org_id`.
 
+### The pattern for a tenant table
+
+- `org_id` has type `uuid`.
+- The migration that creates the table calls `protect_tenant_table()` once. It enables and forces RLS, and adds one policy for the application role, covering reads and writes. It grants no table privileges, so the same migration grants what the table needs.
+- The policy compares `org_id` with `current_org_id()`, which is empty when no organisation is set.
+- A key that another tenant table refers to includes `org_id`, as does the foreign key.
+- `TRUNCATE` is never granted, because it ignores RLS.
+- Application code reaches tenant tables through `runForOrganisation` in `db`, which runs work in one transaction for one organisation.
+
 ## 8. Audit log
 
 - Records are written in the same transaction as the change, with who, when, what, and previous and new values (AI-2).
@@ -347,6 +356,8 @@ Real books require managed Postgres with point-in-time recovery, encryption, and
 ### Migrations
 
 Reviewed SQL migrations run as a separate step with the migration role, never from the application role. A setup step, using an administrator connection, creates the database and makes the migration role its owner. All pending migrations run in one transaction under an advisory lock, and there is no undo. CI tests upgrades from the previous release (AI-13). Migrations never rewrite posted entries.
+
+Forced RLS also restricts the table owner, and tenant tables have no policy for it. A migration that changes tenant data therefore sees no rows unless it allows for this.
 
 ## 12. Open decisions
 
