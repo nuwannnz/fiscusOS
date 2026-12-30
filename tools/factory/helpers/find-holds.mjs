@@ -1,5 +1,5 @@
-import { FACTORY_PATHS, MAX_LISTED_FILES, PILOT_EPIC } from '../constants/merge.mjs';
-import { branchName, findSpecProblems, storyId, storyOrder } from './spec.mjs';
+import { FACTORY_PATHS, MAX_LISTED_FILES } from '../constants/merge.mjs';
+import { branchName, findSpecProblems, storyId } from './spec.mjs';
 
 const isFactoryPath = (path) => FACTORY_PATHS.some((prefix) => path.startsWith(prefix));
 
@@ -10,7 +10,6 @@ const findStoryHolds = (story, branch) => {
   return [
     ...findSpecProblems(story).map((problem) => `the story has a problem: ${problem}`),
     story.isStopped && 'the story is stopped',
-    storyOrder(story.title)[0] !== PILOT_EPIC && `only Epic ${PILOT_EPIC} merges by itself`,
   ];
 };
 
