@@ -30,9 +30,26 @@ On Linux, if the browser reports missing system libraries, add `--with-deps` to 
 pnpm dev
 ```
 
-This starts Postgres, the API and the web app with live reload. Open the web app at <http://localhost:5173> and the API health check at <http://localhost:3000/health>.
+This starts Postgres, the API and the web app with live reload. It sets up and migrates the database before the API starts. Open the web app at <http://localhost:5173> and the API health check at <http://localhost:3000/health>.
 
 Ctrl+C stops live reload but not the containers. `pnpm dev:down` stops them and keeps the data.
+
+## Database
+
+`pnpm dev` runs the first two commands for you.
+
+- `pnpm db:setup` creates the database and the migration role, using an administrator connection. It can be run again safely.
+- `pnpm db:migrate` applies pending migrations as the migration role.
+- `pnpm db:generate --name <name>` creates a migration after a schema change. Add `--custom` for an empty file to write SQL by hand.
+
+To run them yourself against the Postgres from `pnpm dev`, set these local-only values:
+
+```bash
+export DATABASE_ADMIN_URL=postgres://postgres:local-only@localhost:5432/postgres
+export DATABASE_MIGRATION_URL=postgres://fiscus_migration:local-only@localhost:5432/fiscus_os
+```
+
+Review the SQL before committing it. There is no undo: fix a mistake with a new migration. Statements that cannot run in a transaction, such as `CREATE INDEX CONCURRENTLY`, are not supported.
 
 ## Test
 
@@ -70,6 +87,7 @@ Maintainers only. Neither command pushes:
 
 - **Wrong Node version:** `pnpm install` stops with an unsupported engine error. Switch to the version in [.nvmrc](.nvmrc).
 - **Docker not running:** `pnpm dev`, `pnpm test:integration`, `pnpm test:dev` and `pnpm e2e` fail. Start Docker and retry.
+- **Migrating failed:** `pnpm dev` stops before the API starts. Read `docker compose logs migrate`.
 - **Port in use:** the app needs ports 3000, 5173 and 5432. Choose others like this, which also works with `pnpm e2e`:
 
   ```bash
