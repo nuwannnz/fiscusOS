@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [develop]
   push:
-    branches: [develop]
+    branches: [develop, claude/story-e0-11-proof]
 
 permissions:
   contents: read
