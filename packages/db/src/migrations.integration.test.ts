@@ -6,6 +6,7 @@ import { MIGRATIONS_FOLDER } from "./constants/database.js";
 import { migrateDatabase } from "./migrate-database.js";
 import { setupDatabase } from "./setup-database.js";
 import * as queries from "./test/constants/queries.js";
+import { VALID_SETTINGS } from "./test/constants/settings.js";
 import { buildDatabaseUrls } from "./test/helpers/build-database-urls.js";
 import { queryDatabase } from "./test/helpers/query-database.js";
 import { runBuiltCommand } from "./test/helpers/run-built-command.js";
@@ -123,6 +124,8 @@ describe("a migrated database", () => {
       const { status, output } = runBuiltCommand(file, {
         DATABASE_ADMIN_URL: admin.href,
         DATABASE_MIGRATION_URL: wrong.migrationUrl,
+        DATABASE_APPLICATION_URL: VALID_SETTINGS.DATABASE_APPLICATION_URL,
+        DATABASE_PLATFORM_URL: VALID_SETTINGS.DATABASE_PLATFORM_URL,
       });
 
       expect(status).not.toBe(0);

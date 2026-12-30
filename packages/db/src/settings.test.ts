@@ -14,6 +14,15 @@ describe("database settings", () => {
     ["DATABASE_MIGRATION_URL", "postgres://fiscus_migration:%zz@db/fiscus_os"],
     ["DATABASE_MIGRATION_URL", "postgres://postgres:secret@db/fiscus_os"],
     ["DATABASE_MIGRATION_URL", "postgres://fiscus_migration:secret@db/other"],
+    ["DATABASE_APPLICATION_URL", undefined],
+    ["DATABASE_APPLICATION_URL", "postgres://postgres:secret@db/fiscus_os"],
+    [
+      "DATABASE_APPLICATION_URL",
+      "postgres://fiscus_application:secret@db/other",
+    ],
+    ["DATABASE_PLATFORM_URL", undefined],
+    ["DATABASE_PLATFORM_URL", "postgres://postgres:secret@db/fiscus_os"],
+    ["DATABASE_PLATFORM_URL", "postgres://fiscus_platform:secret@db/other"],
   ])(
     "names each missing or invalid setting, without its value: %s %s",
     (name, value) => {
