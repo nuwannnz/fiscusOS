@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "skipLibCheck": true,
+    "rootDir": "src",
+    "outDir": "dist/types",
+    "tsBuildInfoFile": "dist/types/tsconfig.tsbuildinfo",
+    "jsx": "react-jsx",
+    "lib": ["es2025", "dom"],
+    "types": ["node"]
+  },
+  "include": ["src"]
+}
