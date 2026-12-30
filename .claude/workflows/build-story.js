@@ -15,7 +15,11 @@ const PLAN = objectOf({ blockedBy, plan: text });
 const WORK = objectOf({ blockedBy, summary: text });
 const REVIEW = objectOf({
   blockedBy,
-  checks: listOf({ command: text, exitCode: { type: 'integer' } }),
+  checks: listOf({
+    command: text,
+    exitCode: { type: 'integer' },
+    expectedToFail: { type: 'boolean', description: 'True only if the spec requires this command to fail in these conditions.' },
+  }),
   findings: listOf({
     problem: text,
     file: text,
@@ -58,8 +62,9 @@ for (let round = 0; ; round += 1) {
   if (!review || review.blockedBy) return stop('Review', review);
 
   const { checks, findings } = review;
-  const failedChecks = checks.filter(({ exitCode }) => exitCode !== 0);
-  const checksPass = checks.length > 0 && failedChecks.length === 0;
+  const failedChecks = checks.filter(({ exitCode, expectedToFail }) => (exitCode !== 0) !== (expectedToFail === true));
+  const ranOrdinaryCheck = checks.some(({ expectedToFail }) => expectedToFail !== true);
+  const checksPass = ranOrdinaryCheck && failedChecks.length === 0;
   if (checksPass && findings.length === 0) return { status: 'ready', checks, fixRounds: round };
   if (round === MAX_FIX_ROUNDS) {
     return stop('Review', { blockedBy: `problems remain after ${round} fix rounds.` }, { checks, findings });
@@ -68,7 +73,7 @@ for (let round = 0; ; round += 1) {
   phase('Fix');
   log(`Round ${round + 1}: ${findings.length} findings, ${failedChecks.length} failed checks`);
   const onlyMechanical = checksPass && findings.every(({ mechanical }) => mechanical);
-  const problems = JSON.stringify({ findings, failedChecks, noChecksWereRun: checks.length === 0 }, null, 2);
+  const problems = JSON.stringify({ findings, failedChecks, noOrdinaryChecksWereRun: !ranOrdinaryCheck }, null, 2);
   const fix = await agent(`${context}\nFix these review findings and nothing else.\n\n${problems}`, {
     label: `fix ${round + 1}`,
     agentType: 'builder',

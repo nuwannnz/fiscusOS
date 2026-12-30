@@ -54,6 +54,31 @@ test('does not accept a failed check, or a review that ran none', async () => {
   }
 });
 
+const expectedFailure = (exitCode) => ({ command: 'pnpm test:integration', exitCode, expectedToFail: true });
+
+test('accepts a check that fails as the spec requires', async () => {
+  const review = { ...passed, checks: [...passed.checks, expectedFailure(1)] };
+  const { result, calls } = await run([plan, built, review]);
+  assert.equal(result.status, 'ready');
+  assert.equal(result.fixRounds, 0);
+  assert.equal(calls.length, 3);
+});
+
+test('does not accept an expected failure that succeeds', async () => {
+  const review = { ...passed, checks: [...passed.checks, expectedFailure(0)] };
+  const { result, calls } = await run([plan, built, review, built, review, built, review]);
+  assert.equal(result.status, 'blocked');
+  assert.match(calls[3].prompt, /"command": "pnpm test:integration"/);
+});
+
+test('does not accept a review that ran only expected failures', async () => {
+  const review = { ...passed, checks: [expectedFailure(1)] };
+  const { result, calls } = await run([plan, built, review, built, review, built, review]);
+  assert.equal(result.status, 'blocked');
+  assert.match(calls[3].prompt, /"failedChecks": \[\]/);
+  assert.match(calls[3].prompt, /"noOrdinaryChecksWereRun": true/);
+});
+
 test('stops when any agent is blocked or fails', async () => {
   const blocked = { blockedBy: 'The spec is unclear.' };
   for (const replies of [[blocked], [null], [plan, blocked], [plan, null], [plan, built, blocked], [plan, built, null]]) {
