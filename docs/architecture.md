@@ -225,7 +225,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - Sign-in first resolves the organisation from its URL or organisation field (AC-8), then runs in that organisation's context.
 - The "Forgot your organisation?" lookup is the only organisation-user query that crosses tenants. It returns only the organisations linked to an email address, and the result is only ever emailed to that address.
 - Support access uses the application role in a read-only transaction, after checking for a current grant.
-- A CI check fails if a tenant table lacks RLS or `org_id`.
+- A CI check inspects the migrated database. Every table in every schema except Postgres's own is a tenant table unless it is listed, with a reason, in `packages/db/src/test/constants/non-tenant-tables.ts`. It fails if a tenant table lacks a non-null `uuid` `org_id`, lacks enabled and forced RLS, has any policy other than the one below, has a foreign key to another tenant table that does not match `org_id` to `org_id`, or lets a runtime role truncate it, refer to it or add triggers to it. It also fails for a materialized view that is not listed.
 
 ### The pattern for a tenant table
 
@@ -234,6 +234,8 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - The policy compares `org_id` with `current_org_id()`, which is empty when no organisation is set.
 - A key that another tenant table refers to includes `org_id`, as does the foreign key.
 - `TRUNCATE` is never granted, because it ignores RLS.
+- A view is created `WITH (security_invoker = true)`, so that it reads with the caller's permissions.
+- Each partition needs its own `protect_tenant_table()` call, because the parent's protection does not cover a partition that is queried directly.
 - Application code reaches tenant tables through `runForOrganisation` in `db`, which runs work in one transaction for one organisation.
 
 ## 8. Audit log
