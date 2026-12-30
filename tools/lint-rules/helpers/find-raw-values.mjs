@@ -8,6 +8,10 @@ const isHidden = (declaration) =>
   Boolean(ts.getCombinedModifierFlags(declaration) & HIDDEN_MODIFIERS) ||
   Boolean(declaration.name && ts.isPrivateIdentifier(declaration.name));
 
+const isCallable = (type) =>
+  type.getCallSignatures().length > 0 ||
+  type.getConstructSignatures().length > 0;
+
 export const findRawValues = (checker, sourceFile) => {
   const found = new Map();
   const visited = new Map();
@@ -115,16 +119,17 @@ export const findRawValues = (checker, sourceFile) => {
     const declaration = symbol.declarations?.find(isLocal);
     // Re-exports are checked in the file that declares them.
     if (!declaration) return;
-    const { Class, Interface, TypeAlias } = ts.SymbolFlags;
+    const { Class, Interface, TypeAlias, Value } = ts.SymbolFlags;
     if (symbol.flags & (Class | Interface | TypeAlias)) {
       walk(checker.getDeclaredTypeOfSymbol(symbol), declaration);
     }
-    if (symbol.flags & (Interface | TypeAlias)) return;
+    // A function may share its name with a type.
+    if (!(symbol.flags & Value)) return;
+    const valueDeclaration = isLocal(symbol.valueDeclaration)
+      ? symbol.valueDeclaration
+      : declaration;
     const type = checker.getTypeOfSymbol(symbol);
-    const isCallable =
-      type.getCallSignatures().length > 0 ||
-      type.getConstructSignatures().length > 0;
-    if (isCallable) walk(type, declaration);
+    if (isCallable(type)) walk(type, valueDeclaration);
   };
 
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile);

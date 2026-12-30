@@ -163,3 +163,9 @@ test("rejects an exported alias that names a library mapped type", () =>
     "interface Line { total: number } export type Total = Pick<Line, 'total'>;",
     "interface Line { total: number; ok: boolean } export type Total = Omit<Line, 'ok'>;",
   ));
+
+test("rejects a function that shares its name with an exported type", () =>
+  rejects(
+    "export interface Post { ok: boolean } export function Post(memo: string): void { void memo; }",
+    "type Id = string & { readonly brand: 'Id' }; export type PostId = Id; export const PostId = (memo: string): boolean => memo === '';",
+  ));
