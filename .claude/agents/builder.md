@@ -17,7 +17,8 @@ You are the only agent that changes files.
 Never:
 
 - weaken, skip or delete a test or check to make it pass
-- edit `docs/specs/`, `.claude/` or `tools/factory/`
+- edit `.factory/`, `.claude/`, `.github/workflows/factory.yml` or `tools/factory/`
+- change issues, labels or milestones on GitHub
 - add a dependency that the spec, plan or architecture does not name
 - commit a secret
 

@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { SAMPLE_SPEC } from './constants/sample-spec.mjs';
 
 const factoryFolder = fileURLToPath(new URL('.', import.meta.url));
 let folder;
@@ -17,9 +18,26 @@ const start = (...args) => {
   const { status, stdout, stderr } = spawnSync('bash', ['tools/factory/start-local.sh', ...args], {
     cwd: repository,
     encoding: 'utf8',
-    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: folder, PROJECT_NODE: join(folder, 'node') },
+    env: { PATH: `${bin}:/usr/bin:/bin`, HOME: folder, PROJECT_NODE: join(folder, 'node'), GITHUB_REPOSITORY: 'owner/project' },
   });
   return { status, output: stdout + stderr };
+};
+const stubGitHub = ({ permission = 'ADMIN', labels = ['approved'] } = {}) => {
+  const owner = { login: 'owner' };
+  const issue = { number: 12, title: 'E0-1. Story', body: SAMPLE_SPEC, state: 'open', user: owner };
+  const named = labels.map((name) => ({ name }));
+  writeFileSync(join(folder, 'issue.json'), JSON.stringify({ ...issue, labels: named }));
+  const events = named.map((label) => ({ event: 'labeled', label, actor: owner }));
+  writeFileSync(join(folder, 'events.json'), JSON.stringify([events]));
+  writeCommand(
+    'gh',
+    `case "$*" in
+  repo*) echo ${permission} ;;
+  *labels*) echo "$*" >> "${folder}/labels.txt" ;;
+  *events*) cat "${folder}/events.json" ;;
+  *) cat "${folder}/issue.json" ;;
+esac`,
+  );
 };
 const launched = () => existsSync(join(folder, 'launch.txt')) && readFileSync(join(folder, 'launch.txt'), 'utf8');
 const remoteBranches = () => git('ls-remote', '--heads', 'origin');
@@ -29,9 +47,9 @@ beforeEach(() => {
   repository = join(folder, 'project');
   bin = join(folder, 'node/bin');
   mkdirSync(bin, { recursive: true });
-  writeCommand('node', 'echo v26.1.0');
+  writeCommand('node', `[ "$1" = --version ] && echo v26.1.0 || exec "${process.execPath}" "$@"`);
   writeCommand('pnpm', 'echo 12.31.0');
-  writeCommand('gh', 'echo ADMIN');
+  stubGitHub();
   writeCommand(
     'claude',
     `{ pwd; echo "factory=$FACTORY_SESSION wait=$CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS"; printf '%s\\n' "$@"; } > "${folder}/launch.txt"`,
@@ -52,7 +70,7 @@ afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
 test('runs the story in its own worktree and leaves the checkout alone', () => {
   writeFileSync(join(repository, 'draft.txt'), 'unfinished work');
-  const { status, output } = start('E0-1');
+  const { status, output } = start('12');
   assert.equal(status, 0, output);
   assert.match(launched(), new RegExp(`^${folder}/project-story-e0-1\n`));
   assert.match(remoteBranches(), /refs\/heads\/claude\/story-e0-1/);
@@ -60,30 +78,32 @@ test('runs the story in its own worktree and leaves the checkout alone', () => {
   assert.ok(existsSync(join(repository, 'draft.txt')));
 });
 
-test('marks the session, waits for long work, and names the story in the prompt', () => {
-  start('E0-1');
+test('marks the session and the issue, waits for long work, and gives the issue number', () => {
+  start('12');
   assert.match(launched(), /factory=true wait=0/);
-  assert.match(launched(), /Build story E0-1 .*claude\/story-e0-1/);
-  assert.doesNotMatch(launched(), /{{|bypassPermissions|dangerously/);
+  assert.match(launched(), /^issue: 12$/m);
+  assert.match(readFileSync(join(folder, 'labels.txt'), 'utf8'), /issues\/12\/labels.*factory: building/);
+  assert.doesNotMatch(launched(), /bypassPermissions|dangerously/);
 });
 
 const refusals = {
-  'an invalid story': [() => {}, 'latest', /story such as E0-1/],
+  'an invalid issue': [() => {}, 'latest', /issue number/],
+  'a story that is not approved': [() => stubGitHub({ labels: [] }), '12', /not approved/],
   'a story that already started': [
     () => git('push', 'origin', 'develop:refs/heads/claude/story-e0-1'),
-    'E0-1',
+    '12',
     /already started/,
   ],
-  'a leftover local branch': [() => git('branch', 'claude/story-e0-1'), 'E0-1', /local branch/],
-  'the wrong Node version': [() => writeCommand('node', 'echo v24.0.0'), 'E0-1', /Node 26/],
-  'the wrong pnpm version': [() => writeCommand('pnpm', 'echo 8.15.3'), 'E0-1', /pnpm 12\.31\.0/],
-  'a GitHub account that cannot open the PR': [() => writeCommand('gh', 'echo READ'), 'E0-1', /GitHub account/],
+  'a leftover local branch': [() => git('branch', 'claude/story-e0-1'), '12', /local branch/],
+  'the wrong Node version': [() => writeCommand('node', 'echo v24.0.0'), '12', /Node 26/],
+  'the wrong pnpm version': [() => writeCommand('pnpm', 'echo 8.15.3'), '12', /pnpm 12\.31\.0/],
+  'a GitHub account that cannot open the PR': [() => stubGitHub({ permission: 'READ' }), '12', /GitHub account/],
 };
-for (const [name, [arrange, story, expected]] of Object.entries(refusals)) {
+for (const [name, [arrange, issue, expected]] of Object.entries(refusals)) {
   test(`refuses ${name}, and changes nothing`, () => {
     arrange();
     const before = remoteBranches();
-    const { status, output } = start(story);
+    const { status, output } = start(issue);
     assert.equal(status, 1);
     assert.match(output, expected);
     assert.equal(launched(), false);

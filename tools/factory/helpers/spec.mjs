@@ -1,30 +1,24 @@
-import { APPROVED, NO_QUESTIONS, PROPOSAL_MARKER, REQUIRED_SECTIONS } from '../constants/readiness.mjs';
-
-const headerValue = (text, key) => {
-  const header = text.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? '';
-  return header.match(new RegExp(`^${key}: *(.*?) *$`, 'm'))?.[1] ?? '';
-};
+import { NO_QUESTIONS, PROPOSAL_MARKER, REQUIRED_SECTIONS, STORY_TITLE } from '../constants/factory.mjs';
 
 const sectionBody = (text, title) => {
   const section = text.split(/^## /m).find((part) => part.startsWith(`${title}\n`));
   return section?.slice(title.length).trim() ?? '';
 };
 
-export const readDependencies = (text) => headerValue(text, 'depends_on').match(/[^\s,[\]]+/g) ?? [];
+export const normaliseText = (body) => (body ?? '').replaceAll('\r\n', '\n').trim();
+export const storyId = (title) => title.match(STORY_TITLE)?.[1];
+export const storyOrder = (title) => title.match(STORY_TITLE)?.slice(2).map(Number) ?? [];
+export const branchName = (id) => `claude/story-${id.toLowerCase()}`;
 
-export const findSpecProblems = (story, text, knownStories) => {
-  if (text === undefined) return ['no spec'];
-  const status = headerValue(text, 'status');
-  const namedStory = headerValue(text, 'story');
+export const findSpecProblems = ({ title, body, isApproved, isByOwner }) => {
+  const text = normaliseText(body);
   const questions = sectionBody(text, 'Open questions');
   return [
-    namedStory !== story && `header names story "${namedStory}"`,
-    status !== APPROVED && `status is "${status}", not "${APPROVED}"`,
-    ...REQUIRED_SECTIONS.map((title) => !sectionBody(text, title) && `"${title}" is missing or empty`),
+    !storyId(title) && 'the title must start with a story ID, such as "E0-1. "',
+    !isByOwner && 'not written by the repository owner',
+    !isApproved && 'not approved by the repository owner',
+    ...REQUIRED_SECTIONS.map((section) => !sectionBody(text, section) && `"${section}" is missing or empty`),
     questions && questions !== NO_QUESTIONS && 'has open questions',
     text.includes(PROPOSAL_MARKER) && `has a ${PROPOSAL_MARKER} marker`,
-    ...readDependencies(text).map(
-      (dependency) => !knownStories.has(dependency) && `depends on unknown story ${dependency}`,
-    ),
   ].filter(Boolean);
 };

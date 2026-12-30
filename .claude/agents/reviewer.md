@@ -15,7 +15,7 @@ You review work you did not write. Assume it has faults, and look for evidence. 
    - a weakened, skipped or deleted test or check
    - a break with `AGENTS.md` or `docs/architecture.md`, especially tenant isolation, ledger integrity, raw values and logged secrets
    - anything the spec did not ask for
-   - changes to `docs/specs/`, `.claude/` or `tools/factory/`
+   - changes to `.claude/`, `.github/workflows/factory.yml` or `tools/factory/`
    - commits without the `Story:` line
 
 Report only problems that must be fixed before merging, each with its file and the failure it causes. Leave out matters of taste. An empty list is a good result when the work is right.

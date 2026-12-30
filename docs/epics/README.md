@@ -1,6 +1,6 @@
 # fiscusOS: Initial Epics
 
-Status: approved, 2026-12-29. Specification only. Sources: [PRD](../PRD.md), [architecture](../architecture.md) and the product owner's outline.
+Status: approved, 2026-12-29. Stories are GitHub issues, grouped by [milestone](https://github.com/nuwannnz/fiscusOS/milestones); these files hold each epic's goal and shared rules. Sources: [PRD](../PRD.md), [architecture](../architecture.md) and the product owner's outline.
 
 | Epic | Outcome |
 |---|---|
@@ -15,7 +15,7 @@ Epics run in order, and so do stories unless they are independent.
 
 - **One story is one PR of around 200 changed lines at most**, including tests. Lockfiles and generated files do not count.
 - If a story will clearly exceed that, split it before starting. Never drop tests to fit.
-- Each story needs an approved spec before it is built. See [the software factory](../software-factory.md).
+- Each story's issue needs a full spec and the `approved` label before it is built. See [the software factory](../software-factory.md).
 - Each PR targets `develop` and leaves it working. Unfinished features are not reachable by users.
 
 ## Done means
