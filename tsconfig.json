@@ -1,4 +1,4 @@
 {
   "files": [],
-  "references": [{ "path": "./packages/core" }]
+  "references": [{ "path": "./apps/api" }, { "path": "./packages/core" }]
 }
