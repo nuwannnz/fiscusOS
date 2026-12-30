@@ -57,6 +57,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | fast-check | 5.0.1 |
 | Testcontainers | 12.2.4 |
 | ESLint / typescript-eslint | 10.17.0 / 8.79.0 |
+| commitlint | 21.3.0 |
 
 - **TypeScript stays on 6** until Nx and typescript-eslint support 7. Both are needed to enforce module boundaries.
 - **Drizzle stays on the stable 0.45 line** while 1.0 is a release candidate. Move to 1.0 once it is stable, before any real customer data.
