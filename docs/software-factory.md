@@ -93,6 +93,8 @@ A workflow script, `.claude/workflows/build-story.js`, controls the order, the r
 | Review against the spec, with fresh context, and run every check | `reviewer` | Opus | No |
 | Fix findings, at most 2 rounds | `builder`, started fresh | Sonnet, or Haiku if every finding is mechanical | Yes |
 
+A command that the spec requires to fail passes the review only if it does fail, and at least one ordinary check must also have run.
+
 The main session then opens the PR with the test evidence.
 
 - **Agents are separated by permission and model, not by persona.** There are no backend, database or test specialists. Shared rules stay in `AGENTS.md`, which every agent reads. Add a specialist only if the pilot shows the same kind of mistake repeating.
