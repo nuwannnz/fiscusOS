@@ -12,7 +12,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:lint-rules": "node --test \"tools/lint-rules/**/*.test.mjs\"",
-    "test": "nx run-many --target=test"
+    "test": "nx run-many --target=test --output-style=static"
   },
   "devDependencies": {
     "eslint": "10.17.0",
