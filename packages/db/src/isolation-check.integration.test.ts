@@ -11,34 +11,19 @@ import {
   DIFFERENT_POLICY,
   OWNER_VIEW,
 } from "./test/constants/isolation-expectations.js";
-import {
-  NON_TENANT_TABLES,
-  type NonTenantTable,
-} from "./test/constants/non-tenant-tables.js";
+import type { NonTenantTable } from "./test/constants/non-tenant-tables.js";
 import { CREATE_TENANT_TABLES } from "./test/constants/tenant-tables.js";
+import {
+  foreignKey,
+  forbidden,
+  listing,
+  noPolicy,
+  notEnabled,
+  notForced,
+} from "./test/helpers/isolation-messages.js";
 import { findProblemsAfter } from "./test/helpers/find-problems-after.js";
 import { startMigratedDatabase } from "./test/helpers/start-migrated-database.js";
 import { withClient } from "./helpers/with-client.js";
-
-const listing = (table: string, reason = "Shared by every organisation.") => [
-  ...NON_TENANT_TABLES,
-  { table, reason },
-];
-
-const notEnabled = (table: string) =>
-  `${table}: row-level security is not enabled. Call protect_tenant_table() in the migration that creates it.`;
-
-const notForced = (table: string) =>
-  `${table}: row-level security is not forced. Call protect_tenant_table() in the migration that creates it.`;
-
-const noPolicy = (table: string) =>
-  `${table}: has no tenant_isolation policy. Call protect_tenant_table() in the migration that creates it.`;
-
-const forbidden = (role: string, privilege: string) =>
-  `public.invoice: ${role} has the ${privilege} privilege. Revoke it from ${role} and PUBLIC.`;
-
-const foreignKey = (table: string, name: string, referenced: string) =>
-  `${table}: foreign key ${name} to ${referenced} does not match org_id to org_id. Put org_id in the same position on both sides of the key.`;
 
 describe("isolation check", () => {
   let database: Awaited<ReturnType<typeof startMigratedDatabase>>;
