@@ -38,7 +38,7 @@ Ctrl+C stops live reload but not the containers. `pnpm dev:down` stops them and 
 
 `pnpm dev` runs the first two commands for you.
 
-- `pnpm db:setup` creates the database and the migration role, using an administrator connection. It can be run again safely.
+- `pnpm db:setup` creates the database and its migration, application and platform roles, using an administrator connection. It can be run again safely.
 - `pnpm db:migrate` applies pending migrations as the migration role.
 - `pnpm db:generate --name <name>` creates a migration after a schema change. Add `--custom` for an empty file to write SQL by hand.
 
@@ -47,6 +47,8 @@ To run them yourself against the Postgres from `pnpm dev`, set these local-only 
 ```bash
 export DATABASE_ADMIN_URL=postgres://postgres:local-only@localhost:5432/postgres
 export DATABASE_MIGRATION_URL=postgres://fiscus_migration:local-only@localhost:5432/fiscus_os
+export DATABASE_APPLICATION_URL=postgres://fiscus_application:local-only@localhost:5432/fiscus_os
+export DATABASE_PLATFORM_URL=postgres://fiscus_platform:local-only@localhost:5432/fiscus_os
 ```
 
 Review the SQL before committing it. There is no undo: fix a mistake with a new migration. Statements that cannot run in a transaction, such as `CREATE INDEX CONCURRENTLY`, are not supported.
@@ -88,6 +90,7 @@ Maintainers only. Neither command pushes:
 - **Wrong Node version:** `pnpm install` stops with an unsupported engine error. Switch to the version in [.nvmrc](.nvmrc).
 - **Docker not running:** `pnpm dev`, `pnpm test:integration`, `pnpm test:dev` and `pnpm e2e` fail. Start Docker and retry.
 - **Migrating failed:** `pnpm dev` stops before the API starts. Read `docker compose logs migrate`.
+- **The API does not start:** it needs its database, and refuses a role with more privileges than `fiscus_application` should have. Read `docker compose logs api`.
 - **Port in use:** the app needs ports 3000, 5173 and 5432. Choose others like this, which also works with `pnpm e2e`:
 
   ```bash
