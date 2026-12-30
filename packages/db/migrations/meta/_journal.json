@@ -15,6 +15,13 @@
       "when": 1798647373360,
       "tag": "0001_set_role_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798649623890,
+      "tag": "0002_protect_tenant_tables",
+      "breakpoints": true
     }
   ]
 }
