@@ -1,7 +1,7 @@
 #!/bin/bash
 project_node="${PROJECT_NODE:-/opt/node26}"
 
-if [ "$CLAUDE_CODE_REMOTE" != "true" ]; then
+if [ "$CLAUDE_CODE_REMOTE" != "true" ] && [ "$FACTORY_SESSION" != "true" ]; then
   exit 0
 fi
 

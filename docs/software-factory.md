@@ -18,7 +18,7 @@ Items marked **[P]** are proposals to confirm during the pilot.
 | Releases | The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` |
 | Release unit | One whole epic, once every story has an approved spec |
 | Start | The product owner says "start factory on epic 0" |
-| Isolation | One Claude Code cloud session, and so one VM, per story |
+| Isolation | One Claude Code cloud session, and so one VM, per story. A story can also run locally, in its own git worktree |
 | Models | Opus plans and reviews. Sonnet writes code. Haiku makes mechanical edits only |
 | Review | A fresh agent that did not write the code |
 | Merging | The product owner merges everything during the pilot. Later, low-risk PRs merge automatically, decided by file path |
@@ -44,7 +44,7 @@ The spec check is a script, `tools/factory/check-readiness.mjs`, so no model dec
 
 A story counts as merged when a commit on `develop` has the line `Story: E0-1` in its message. Merge commits and squash merges must both keep that line.
 
-## 4. Inside the VM
+## 4. Building a story
 
 A workflow script, `.claude/workflows/build-story.js`, controls the order, the retries and the limits.
 
@@ -58,8 +58,18 @@ A workflow script, `.claude/workflows/build-story.js`, controls the order, the r
 The main session then opens the PR with the test evidence.
 
 - **Agents are separated by permission and model, not by persona.** There are no backend, database or test specialists. Shared rules stay in `AGENTS.md`, which every agent reads. Add a specialist only if the pilot shows the same kind of mistake repeating.
-- **Keeping Opus out of the code.** The agent files withhold edit tools, and a hook rejects edits from anyone but `builder`. The hook applies only in cloud sessions, so local work is unaffected. Shell commands can still write files, so this is a guardrail, not a guarantee.
+- **Keeping Opus out of the code.** The agent files withhold edit tools, and a hook rejects edits from anyone but `builder`. The hook applies only in factory sessions, so ordinary local work is unaffected. Shell commands can still write files, so this is a guardrail, not a guarantee.
 - **Work is pushed regularly**, because a reclaimed VM loses unpushed changes.
+
+### Running locally
+
+"Start factory on epic 0 locally" runs the same spec check, workflow, agents and limits on your machine, through `tools/factory/start-local.sh`.
+
+- **It needs** Node 26, the pinned pnpm, and a GitHub account that can open PRs here. Docker is needed from E0-8 onwards.
+- **It works in a separate folder** next to the project, such as `fiscusOS-story-e0-1`, so your checkout is not touched. Remove the folder after the PR is merged.
+- **It is less isolated than the cloud.** Agents run commands as you, with access to your files and accounts. Claude Code's auto mode checks their actions, but a separate folder is not a sandbox. Prefer the cloud.
+- **Keep the machine awake.** Closing the session stops the work, though pushed commits are safe.
+- Local and cloud runs use the same branch names, so a story cannot start in both.
 
 ### When a story stops
 

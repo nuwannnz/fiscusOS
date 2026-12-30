@@ -5,11 +5,11 @@ import { fileURLToPath } from 'node:url';
 import { ALLOWED, BLOCKED } from './constants/exit-codes.mjs';
 
 const script = fileURLToPath(new URL('./guard-edits.mjs', import.meta.url));
-const runHook = (input, { remote } = { remote: true }) =>
+const runHook = (input, marker = { CLAUDE_CODE_REMOTE: 'true' }) =>
   spawnSync('node', [script], {
     input: typeof input === 'string' ? input : JSON.stringify(input),
     encoding: 'utf8',
-    env: { PATH: process.env.PATH, ...(remote && { CLAUDE_CODE_REMOTE: 'true' }) },
+    env: { PATH: process.env.PATH, ...marker },
   });
 
 const cases = [
@@ -26,4 +26,10 @@ for (const [name, input, expected] of cases) {
 
 test('tells the agent who may edit', () => assert.match(runHook({}).stderr, /only the builder/i));
 
-test('never blocks a local session', () => assert.equal(runHook({}, { remote: false }).status, ALLOWED));
+test('applies to a local factory session', () => {
+  const marker = { FACTORY_SESSION: 'true' };
+  assert.equal(runHook({}, marker).status, BLOCKED);
+  assert.equal(runHook({ agent_id: 'agent-1', agent_type: 'builder' }, marker).status, ALLOWED);
+});
+
+test('never blocks an ordinary local session', () => assert.equal(runHook({}, {}).status, ALLOWED));

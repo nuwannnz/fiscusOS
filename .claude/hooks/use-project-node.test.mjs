@@ -33,6 +33,12 @@ test('puts the project Node first in a cloud session', () => {
   assert.equal(spawnSync('bash', ['-c', command], { encoding: 'utf8' }).stdout, 'project-node\n');
 });
 
+test('puts the project Node first in a local factory session', () => {
+  installNode();
+  runHook({ FACTORY_SESSION: 'true' });
+  assert.match(readFileSync(environmentFile, 'utf8'), /^export PATH=/);
+});
+
 test('keeps settings already in the environment file', () => {
   installNode();
   writeFileSync(environmentFile, 'export OTHER=1\n');
@@ -40,7 +46,7 @@ test('keeps settings already in the environment file', () => {
   assert.match(readFileSync(environmentFile, 'utf8'), /^export OTHER=1$/m);
 });
 
-test('changes nothing in a local session', () => {
+test('changes nothing in an ordinary local session', () => {
   installNode();
   assert.equal(runHook().status, 0);
   assert.equal(existsSync(environmentFile), false);
