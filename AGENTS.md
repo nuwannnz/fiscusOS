@@ -8,7 +8,7 @@ fiscusOS is an open-source, multi-tenant bookkeeping and accounting platform. Re
 
 ## Current state
 
-The repository contains documentation only. The PRD's proposed items have been accepted, and Epics 0 to 3 are specified in [docs/epics/](docs/epics/README.md) and approved. Implementation has not started; the first story is E0-1. Epic 0 is the pilot for the software factory, which starts only when every story in the epic has an approved spec. The tech stack and architecture are decided and recorded in `docs/architecture.md`, whose detailed design is a draft for review. No code has been scaffolded, and build/test commands do not exist yet.
+The repository contains documentation only. The PRD's proposed items have been accepted, and Epics 0 to 3 are approved: their goals and shared rules are in [docs/epics/](docs/epics/README.md), and their stories are GitHub issues, one milestone per epic. Every Epic 0 story has an approved spec; the other epics' stories are drafts. Implementation has not started; the first story is E0-1. Epic 0 is the pilot for the software factory. The tech stack and architecture are decided and recorded in `docs/architecture.md`, whose detailed design is a draft for review. No code has been scaffolded, and build/test commands do not exist yet.
 
 ## Working rules
 
@@ -27,7 +27,8 @@ The repository contains documentation only. The PRD's proposed items have been a
 
 - `develop` is the default branch. Branch from it and open every PR against it. `main` mirrors production and changes only through a release PR from `develop`, merged by the user with a merge commit.
 - Never push directly to `develop` or merge a PR unless the user asks.
-- A story needs an approved spec in `docs/specs/` before implementation. Only the user approves specs: never set a spec to `approved` unless they ask for that spec by name.
+- A story is a GitHub issue, and its text is the spec. It needs the `approved` label before implementation. Only the user approves specs: never add `approved` or `factory: go` unless they ask for it by name.
+- Start a story's PR description with `Closes #<issue>`, so that merging it closes the story.
 - End the commit message of story work with a line such as `Story: E0-1`.
 
 ## Coding standards

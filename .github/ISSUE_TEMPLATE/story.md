@@ -1,11 +1,8 @@
 ---
-story: E0-0
-title: Short name
-status: draft
-depends_on: []
+name: Story
+about: One story for the software factory, small enough for one pull request
+title: 'E0-0. Short name'
 ---
-
-# E0-0. Short name
 
 ## Goal
 
@@ -37,7 +34,7 @@ What it leaves out, and where that belongs.
 
 ## Choices to approve
 
-Choices not already in the docs. Approving the spec approves them. Leave this section out if there are none.
+Choices not already in the docs. Approving the story approves them. Leave this section out if there are none.
 
 ## Open questions
 

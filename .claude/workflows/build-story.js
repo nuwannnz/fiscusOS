@@ -1,7 +1,7 @@
 export const meta = {
   name: 'build-story',
   description: 'Build one approved story: plan, write tests and code, review, and fix',
-  whenToUse: 'Only in a cloud session started by the start-factory skill',
+  whenToUse: 'Only in a factory session, after fetch-spec has saved the approved spec',
   phases: [{ title: 'Plan' }, { title: 'Build' }, { title: 'Review' }, { title: 'Fix' }],
 };
 
@@ -33,7 +33,7 @@ const stop = (step, result, details = {}) => ({
   reason: result ? `${step}: ${result.blockedBy}` : `${step}: the agent failed or was stopped.`,
   ...details,
 });
-const context = `Story ${story}. Its approved spec is docs/specs/${story}.md. Work on branch ${branch}.`;
+const context = `Story ${story}. Its approved spec is .factory/spec.md. Work on branch ${branch}.`;
 
 phase('Plan');
 const plan = await agent(`${context}\nPlan this story.`, { agentType: 'planner', model: 'opus', schema: PLAN });

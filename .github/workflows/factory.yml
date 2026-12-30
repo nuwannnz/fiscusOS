@@ -1,0 +1,56 @@
+name: Factory
+
+on:
+  issues:
+    types: [labeled, unlabeled, closed, edited]
+  workflow_dispatch:
+    inputs:
+      milestone:
+        description: Milestone number to continue
+        required: true
+
+permissions: {}
+
+jobs:
+  dispatch:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.milestone && (
+        github.event.action == 'closed' ||
+        (github.event.action == 'labeled' && github.event.label.name == 'factory: go') ||
+        (github.event.action == 'unlabeled' && github.event.label.name == 'factory: stopped')
+      ))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: factory-${{ inputs.milestone || github.event.issue.milestone.number }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: node tools/factory/dispatch.mjs "$MILESTONE"
+        env:
+          MILESTONE: ${{ inputs.milestone || github.event.issue.milestone.number }}
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_ROUTINE_URL: ${{ secrets.FACTORY_ROUTINE_URL }}
+          FACTORY_ROUTINE_TOKEN: ${{ secrets.FACTORY_ROUTINE_TOKEN }}
+
+  withdraw-approval:
+    if: >-
+      github.event.action == 'edited' &&
+      (github.event.changes.body || github.event.changes.title) &&
+      contains(github.event.issue.labels.*.name, 'approved')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - run: gh issue edit "$ISSUE" --remove-label approved
+        env:
+          ISSUE: ${{ github.event.issue.number }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
