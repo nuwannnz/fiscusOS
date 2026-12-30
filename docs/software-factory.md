@@ -123,6 +123,8 @@ The session stops and reports, instead of guessing, when:
 - Cloud VMs include Docker and an older Postgres. Tests use Postgres 19 in Docker.
 - `tools/factory/cloud-setup.sh` installs the pinned Node and pnpm. Paste it into the cloud environment's setup script, and add `nodejs.org` to the allowed domains. After changing the file, paste it again.
 - A session-start hook puts that Node ahead of the VM's own Node 22. It does nothing in local sessions.
+- Another session-start hook starts the Docker daemon in cloud sessions, unless one already responds. It never touches Docker on your machine. The daemon's log is `/tmp/factory-dockerd.log`.
+- Cloud traffic goes through a proxy that build containers do not trust, so `docker build` would fail with `SELF_SIGNED_CERT_IN_CHAIN`. The daemon therefore runs build steps through `tools/factory/runc-with-proxy-ca.sh`, which mounts the proxy's certificates into each step only. Nothing is left in the image, Dockerfiles need no change and TLS verification stays on. A daemon started any other way does not have this.
 - `.claude/settings.json` turns workflows on, because they are off by default on Pro. Cloud sessions do not read personal settings.
 - GitHub's `gh pr` commands do not work in cloud sessions. PRs are opened with Claude's built-in GitHub tools or GitHub's REST API.
 - No production secrets are ever added to the environment.
