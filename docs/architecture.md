@@ -62,7 +62,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 - **Drizzle stays on the stable 0.45 line** while 1.0 is a release candidate. Move to 1.0 once it is stable, before any real customer data.
 - **PostgreSQL 19** was not confirmed as generally available on Amazon RDS. Check before choosing production hosting.
 - **NestJS validates Zod schemas and generates OpenAPI from them natively**, so `nestjs-zod` is not needed.
-- **Still to verify during scaffolding:** Playwright, Testcontainers and Drizzle Kit migrations.
+- **Still to verify during scaffolding:** Playwright and Drizzle Kit migrations.
 
 ## 2. Repository layout
 

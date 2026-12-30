@@ -30,6 +30,8 @@ jobs:
             command: pnpm typecheck
           - name: unit tests
             command: pnpm test
+          - name: integration tests
+            command: pnpm test:integration
           - name: lint rule tests
             command: pnpm test:lint-rules
           - name: dev environment

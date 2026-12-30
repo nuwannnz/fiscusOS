@@ -1,0 +1,30 @@
+{
+  "name": "@fiscus-os/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --build",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "devDependencies": {
+    "@testcontainers/postgresql": "12.2.4",
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1"
+  },
+  "nx": {
+    "tags": [
+      "type:db"
+    ],
+    "targets": {
+      "test:integration": {
+        "dependsOn": [
+          "build"
+        ]
+      }
+    }
+  }
+}

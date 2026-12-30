@@ -13,6 +13,7 @@
       "cache": true,
       "inputs": ["default", "^default"]
     },
-    "test": { "cache": false }
+    "test": { "cache": false },
+    "test:integration": { "cache": false }
   }
 }
