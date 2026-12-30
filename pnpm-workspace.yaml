@@ -8,3 +8,7 @@ saveExact: true
 
 allowBuilds:
   nx: false
+  # Optional native builds under Testcontainers, not needed.
+  cpu-features: false
+  protobufjs: false
+  ssh2: false
