@@ -8,7 +8,7 @@ fiscusOS is an open-source, multi-tenant bookkeeping and accounting platform. Re
 
 ## Current state
 
-The repository contains documentation only. The PRD's proposed items have been accepted, and Epics 0 to 3 are approved: their goals and shared rules are in [docs/epics/](docs/epics/README.md), and their stories are GitHub issues, one milestone per epic. Every Epic 0 story has an approved spec; the other epics' stories are drafts. Implementation has not started; the first story is E0-1. Epic 0 is the pilot for the software factory. The tech stack and architecture are decided and recorded in `docs/architecture.md`, whose detailed design is a draft for review. No code has been scaffolded, and build/test commands do not exist yet.
+The PRD's proposed items have been accepted, and Epics 0 to 3 are approved: their goals and shared rules are in [docs/epics/](docs/epics/README.md), and their stories are GitHub issues, one milestone per epic. Every Epic 0 story has an approved spec; the other epics' stories are drafts. E0-1 added the Nx and pnpm workspace with an empty `packages/core`. Epic 0 is the pilot for the software factory. The tech stack and architecture are decided and recorded in `docs/architecture.md`, whose detailed design is a draft for review. The commands are `pnpm install --frozen-lockfile` and `pnpm typecheck`; lint and test commands do not exist yet.
 
 ## Working rules
 
