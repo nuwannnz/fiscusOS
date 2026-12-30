@@ -66,3 +66,9 @@ export const DEPENDENCY_CONSTRAINTS = Object.entries(ALLOWED_BY_KIND).map(
     onlyDependOnLibsWithTags: allowed.map((target) => `type:${target}`),
   }),
 );
+
+export const RUNTIME_DEPENDENCY_FIELDS = [
+  "dependencies",
+  "peerDependencies",
+  "optionalDependencies",
+];
