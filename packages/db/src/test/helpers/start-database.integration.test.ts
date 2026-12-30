@@ -1,6 +1,8 @@
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { findContainerImage } from "./find-container-image.js";
 import { findContainers } from "./find-containers.js";
+import { readComposeImage } from "./read-compose-image.js";
 import { startDatabase } from "./start-database.js";
 
 type Database = Awaited<ReturnType<typeof startDatabase>>;
@@ -25,12 +27,14 @@ describe("temporary database", () => {
   let first: pg.Client;
   let second: pg.Client;
   let observer: pg.Client;
+  let firstUri: string;
 
   beforeAll(async () => {
     const [firstDatabase, secondDatabase] = await Promise.all([
       start(),
       start(),
     ]);
+    firstUri = firstDatabase.connectionUri;
     first = await connect(firstDatabase);
     second = await connect(secondDatabase);
     observer = await connect(firstDatabase);
@@ -45,6 +49,10 @@ describe("temporary database", () => {
     const { rows } = await first.query("SHOW server_version_num");
 
     expect(rows[0].server_version_num).toMatch(/^19\d{4}$/);
+  });
+
+  it("runs the Postgres image that Compose reports", async () => {
+    expect(await findContainerImage(firstUri)).toBe(await readComposeImage());
   });
 
   it("commits a transaction, and rolls one back", async () => {
