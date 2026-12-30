@@ -1,0 +1,10 @@
+packages:
+  - apps/*
+  - packages/*
+  - packages/modules/*
+
+engineStrict: true
+saveExact: true
+
+allowBuilds:
+  nx: false
