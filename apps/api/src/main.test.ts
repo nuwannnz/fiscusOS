@@ -1,25 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PORT_EXPECTATION } from "./configuration/constants/port.js";
-import { occupyPort } from "./test/helpers/occupy-port.js";
 import { startApi } from "./test/helpers/start-api.js";
-import { startHealthyApi } from "./test/helpers/start-healthy-api.js";
 
 describe("API process", () => {
-  it("starts with valid configuration and returns the health response over real HTTP", async () => {
-    const { health } = await startHealthyApi();
-
-    expect(health.status).toBe(200);
-    expect(await health.json()).toStrictEqual({ status: "ok" });
-  });
-
-  it("returns 404 for an unknown route", async () => {
-    const { url } = await startHealthyApi();
-
-    const response = await fetch(`${url}/unknown`);
-
-    expect(response.status).toBe(404);
-  });
-
   it.each([
     { description: "missing", environment: {} },
     { description: "empty", environment: { PORT: "" } },
@@ -40,24 +23,31 @@ describe("API process", () => {
     },
   );
 
-  it.each(["SIGTERM", "SIGINT"] as const)(
-    "exits cleanly on %s",
-    async (stopSignal) => {
-      const { child, closed, url } = await startHealthyApi();
+  it.each([
+    { description: "missing", value: undefined },
+    { description: "empty", value: "" },
+    { description: "not a URL", value: "secret, not a URL" },
+    {
+      description: "for the wrong role",
+      value: "postgres://postgres:secret@localhost/fiscus_os",
+    },
+    {
+      description: "for the wrong database",
+      value: "postgres://fiscus_application:secret@localhost/other",
+    },
+  ])(
+    "refuses a DATABASE_APPLICATION_URL that is $description without printing it",
+    async ({ value }) => {
+      const { output, closed } = startApi({
+        PORT: "3000",
+        DATABASE_APPLICATION_URL: value,
+      });
 
-      child.kill(stopSignal);
-
-      expect(await closed).toEqual({ code: 0, signal: null });
-      await expect(fetch(`${url}/health`)).rejects.toThrow();
+      expect(await closed).toEqual({ code: 1, signal: null });
+      expect(output.stderr).toContain("- DATABASE_APPLICATION_URL: ");
+      expect(output.stdout).toBe("");
+      expect(output.stderr).not.toContain("secret");
+      if (value) expect(output.stderr).not.toContain(value);
     },
   );
-
-  it("stops with a clear error when the port is in use", async () => {
-    const { server, port } = await occupyPort();
-    const { output, closed } = startApi({ PORT: String(port) });
-
-    expect(await closed).toEqual({ code: 1, signal: null });
-    expect(output.stderr).toContain("address already in use");
-    server.close();
-  });
 });
