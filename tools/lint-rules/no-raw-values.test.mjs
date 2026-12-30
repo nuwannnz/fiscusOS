@@ -155,3 +155,11 @@ test("ignores files outside domain and application", async () => {
     );
   }
 });
+
+test("rejects an exported alias that names a library mapped type", () =>
+  rejects(
+    "export type Totals = Record<'net', number>;",
+    "export type Flags = Record<string, boolean>;",
+    "interface Line { total: number } export type Total = Pick<Line, 'total'>;",
+    "interface Line { total: number; ok: boolean } export type Total = Omit<Line, 'ok'>;",
+  ));

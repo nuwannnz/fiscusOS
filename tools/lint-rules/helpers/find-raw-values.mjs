@@ -50,9 +50,13 @@ export const findRawValues = (checker, sourceFile) => {
         walk(argument, node);
       }
     }
-    if (!type.symbol?.declarations?.some(isLocal)) return;
-    // A recursive generic alias expands forever.
     const { aliasSymbol } = type;
+    // A local alias may name a library mapped type such as Record.
+    const isOwn = [type.symbol, aliasSymbol].some((symbol) =>
+      symbol?.declarations?.some(isLocal),
+    );
+    if (!isOwn) return;
+    // A recursive generic alias expands forever.
     if (openAliases.has(aliasSymbol)) return;
     if (aliasSymbol) openAliases.add(aliasSymbol);
     walkMembers(isReference ? type.target : type, node);
