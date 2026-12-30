@@ -1,0 +1,10 @@
+FROM node:26.15.1-trixie-slim
+RUN npm install --global pnpm@12.31.0
+WORKDIR /workspace
+ENV PATH=/workspace/node_modules/.bin:$PATH
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/core/package.json packages/core/
+RUN pnpm install --frozen-lockfile
+COPY . .
