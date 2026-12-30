@@ -179,3 +179,11 @@ test("rejects functions exported through an object or a namespace", () =>
     "export namespace Ledger { export function post(memo: string): void { void memo; } }",
     "export namespace Ledger { export namespace Entry { export const post = (memo: string): void => { void memo; }; } }",
   ));
+
+test("rejects raw type arguments of a base type", () =>
+  rejects(
+    "export class Rates extends Map<string, number> {}",
+    "export class Lines extends Array<string> {}",
+    "export interface Lines extends Array<number> {}",
+    "export interface Names extends Set<string> {}",
+  ));

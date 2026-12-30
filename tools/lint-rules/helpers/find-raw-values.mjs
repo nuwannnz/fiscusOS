@@ -68,6 +68,10 @@ export const findRawValues = (checker, sourceFile) => {
   };
 
   const walkMembers = (type, node) => {
+    // Inherited members are skipped, so the base type shows what it holds.
+    if (type.isClassOrInterface()) {
+      for (const base of checker.getBaseTypes(type)) walk(base, node);
+    }
     for (const property of checker.getPropertiesOfType(type)) {
       walkProperty(property, node);
     }
