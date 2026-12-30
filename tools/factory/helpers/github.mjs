@@ -25,4 +25,10 @@ export const addLabel = (number, label) => write('POST', `issues/${number}/label
 export const removeLabel = (number, label) =>
   write('DELETE', `issues/${number}/labels/${encodeURIComponent(label)}`);
 export const comment = (number, body) => write('POST', `issues/${number}/comments`, `body=${body}`);
+export const closeIssue = (number) =>
+  write('PATCH', `issues/${number}`, 'state=closed', 'state_reason=completed');
+export const squashMerge = (number, sha) =>
+  write('PUT', `pulls/${number}/merge`, 'merge_method=squash', `sha=${sha}`);
+export const continueMilestone = (milestone) =>
+  write('POST', 'actions/workflows/factory.yml/dispatches', 'ref=develop', `inputs[milestone]=${milestone}`);
 export const setStatus = (number, status) => write('PATCH', `issues/${number}`, `status=${status}`);
