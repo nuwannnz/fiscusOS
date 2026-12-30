@@ -10,7 +10,7 @@ Epics are GitHub milestones and stories are issues. See `docs/software-factory.m
 
 Two limits apply:
 
-- **A story is at most 400 changed lines**: added plus deleted, including tests, leaving out lockfiles and generated files.
+- **A story is at most 1000 changed lines**: added plus deleted, including tests, leaving out lockfiles and generated files.
 - **An epic is at most 5 stories**, counting closed ones.
 
 Never add the `approved` or `factory: go` labels. Do not invent requirements: put anything undecided under "Open questions", or ask the user.
@@ -25,11 +25,13 @@ For an existing issue, start from its text. Do not change a story that is closed
 
 ## 2. Check the plan
 
-Give the full draft to the `planner` agent. Say that it is a draft, and name the stories it depends on that are not built yet, so the planner treats their results as existing. Ask for the plan, everything the work depends on, and the total estimate.
+Give the full draft to the `planner` agent. Say that it is a draft, and name the stories it depends on that are not built yet, so the planner treats their results as existing. Ask for the plan, everything the work depends on, and the per-file estimate. Add up its added and deleted lines yourself.
 
-- **400 lines or fewer:** continue.
-- **Over 400 lines:** split the story, then plan every part again. Repeat until each part fits.
+- **1000 lines or fewer:** continue.
+- **Over 1000 lines:** split the story, then plan every part again. Repeat until each part fits. If it cannot sensibly be split, ask the user to approve a higher limit, and record only that exception under "Choices to approve".
 - **Blocked for another reason:** fix the draft from the docs, or ask the user.
+
+Do not write a smaller line limit in a spec.
 
 Each part of a split must:
 
@@ -57,7 +59,7 @@ Count the milestone's stories, open and closed, using milestone 2 as the example
 gh api --paginate "repos/{owner}/{repo}/issues?milestone=2&state=all&per_page=100" --jq '.[] | select(.pull_request | not) | "#\(.number) \(.state) \(.title)"'
 ```
 
-If the epic would have more than 5 stories with the new ones, stop. Propose how to divide it into epics that each have their own outcome, and let the user decide. Never merge stories past 400 lines to fit.
+If the epic would have more than 5 stories with the new ones, stop. Propose how to divide it into epics that each have their own outcome, and let the user decide. Never merge stories past 1000 lines to fit.
 
 If the epic is already over the limit, rewriting one of its stories without adding any is fine.
 
