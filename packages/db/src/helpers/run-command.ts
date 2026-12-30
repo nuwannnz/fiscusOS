@@ -1,4 +1,5 @@
-// Only the innermost cause: outer errors can carry the query and its values.
+import { describeError } from "./describe-error.js";
+
 export const runCommand = async (
   name: string,
   action: () => Promise<void>,
@@ -6,9 +7,7 @@ export const runCommand = async (
   try {
     await action();
   } catch (error) {
-    let cause = error as Error & { code?: string };
-    while (cause.cause instanceof Error) cause = cause.cause;
-    console.error(`${name} failed: ${cause.message || cause.code}`);
+    console.error(`${name} failed: ${describeError(error)}`);
     process.exitCode = 1;
   }
 };
