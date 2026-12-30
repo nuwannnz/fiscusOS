@@ -13,11 +13,16 @@
     "format:check": "prettier --check .",
     "test:lint-rules": "node --test \"tools/lint-rules/**/*.test.mjs\"",
     "test:dev": "node --test \"tools/dev/**/*.test.mjs\"",
+    "test:pr-checks": "node --test \"tools/pr-checks/**/*.test.mjs\"",
     "test": "nx run-many --target=test --output-style=static",
+    "test:integration": "nx run-many --target=test:integration --output-style=static",
+    "e2e": "pnpm --filter @fiscus-os/e2e e2e",
     "dev": "docker compose up --build --wait && echo \"All services are healthy\" && docker compose watch --no-up",
     "dev:down": "docker compose down"
   },
   "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@nx/eslint-plugin": "24.2.1",
     "eslint": "10.17.0",
     "fast-check": "5.0.1",

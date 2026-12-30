@@ -93,6 +93,8 @@ A workflow script, `.claude/workflows/build-story.js`, controls the order, the r
 | Review against the spec, with fresh context, and run every check | `reviewer` | Opus | No |
 | Fix findings, at most 2 rounds | `builder`, started fresh | Sonnet, or Haiku if every finding is mechanical | Yes |
 
+A command that the spec requires to fail passes the review only if it does fail, and at least one ordinary check must also have run.
+
 The main session then opens the PR with the test evidence.
 
 - **Agents are separated by permission and model, not by persona.** There are no backend, database or test specialists. Shared rules stay in `AGENTS.md`, which every agent reads. Add a specialist only if the pilot shows the same kind of mistake repeating.
@@ -123,6 +125,7 @@ The session stops and reports, instead of guessing, when:
 - Cloud VMs include Docker and an older Postgres. Tests use Postgres 19 in Docker.
 - `tools/factory/cloud-setup.sh` installs the pinned Node and pnpm. Paste it into the cloud environment's setup script, and add `nodejs.org` to the allowed domains. After changing the file, paste it again.
 - A session-start hook puts that Node ahead of the VM's own Node 22. It does nothing in local sessions.
+- `pnpm e2e` needs `cdn.playwright.dev` in the allowed domains to install its browser.
 - Another session-start hook starts the Docker daemon in cloud sessions, unless one already responds. It never touches Docker on your machine. The daemon's log is `/tmp/factory-dockerd.log`.
 - Cloud traffic goes through a proxy that build containers do not trust, so `docker build` would fail with `SELF_SIGNED_CERT_IN_CHAIN`. The daemon therefore runs build steps through a copy of `tools/factory/runc-with-proxy-ca.sh` kept in `/tmp`, so that switching branches cannot remove it. It mounts the proxy's certificates into each step only. Nothing is left in the image, Dockerfiles need no change and TLS verification stays on. A daemon started any other way does not have this.
 - `.claude/settings.json` turns workflows on, because they are off by default on Pro. Cloud sessions do not read personal settings.
