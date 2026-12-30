@@ -43,6 +43,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | TypeScript | 6.0.3 |
 | pnpm | 12.31.0 |
 | Nx | 24.2.1 |
+| Prettier | 3.10.3 |
 | NestJS | 12.7.6 |
 | Zod | 4.6.7 |
 | PostgreSQL | 19 |
