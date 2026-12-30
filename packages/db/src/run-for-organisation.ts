@@ -28,7 +28,10 @@ export const runForOrganisation = async <Result>(
         sql`SELECT set_config(${ORGANISATION_SETTING}, ${organisationId}, true)`,
       );
       try {
-        return await work(transaction);
+        const result = await work(transaction);
+        // Fails if the work caught an error: COMMIT would silently roll back.
+        await transaction.execute(sql`SELECT 1`);
+        return result;
       } catch (error) {
         workFailure = { error };
         throw error;

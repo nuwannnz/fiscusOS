@@ -148,6 +148,20 @@ describe("running work for one organisation", () => {
     expect(await parents()).toEqual([{ name: "A" }, { name: "B" }]);
   });
 
+  it("rejects work that caught a failed statement, as nothing was committed", async () => {
+    const pool = createPool(1);
+
+    await expect(
+      runForOrganisation(pool, ORGANISATION_A, async (transaction) => {
+        await insertParent(transaction);
+        await transaction.execute(sql`SELECT 1 / 0`).catch(() => {});
+        return "done";
+      }),
+    ).rejects.toMatchObject({ cause: { code: "25P02" } });
+    expect(await parents()).toEqual([{ name: "A" }, { name: "B" }]);
+    expect(pool.totalCount).toBe(1);
+  });
+
   it("a lost connection returns the original error and the pool recovers", async () => {
     const pool = createPool(1);
 
