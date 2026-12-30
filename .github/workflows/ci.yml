@@ -33,7 +33,7 @@ jobs:
           - name: lint rule tests
             command: pnpm test:lint-rules
           - name: factory tests
-            command: node --test "tools/factory/**/*.test.mjs" ".claude/hooks/**/*.test.mjs"
+            command: node --test "tools/factory/**/*.test.mjs" ".claude/hooks/**/*.test.mjs" "tools/proof/proof.test.mjs"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
