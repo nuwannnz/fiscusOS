@@ -1,0 +1,115 @@
+/* Each colour holds its light and dark value. Use token names, never hex values. */
+@theme static {
+  --color-*: initial;
+  --radius-*: initial;
+  --text-*: initial;
+  --shadow-*: initial;
+  --font-*: initial;
+
+  /* Surfaces */
+  --color-ground: light-dark(#f3f4f8, #0f1017);
+  --color-surface: light-dark(#ffffff, #181a24);
+  --color-surface-soft: light-dark(#f6f7fb, #20232f);
+  --color-neutral-soft: light-dark(#eaecf3, #282c3a);
+  --color-raised: light-dark(#ffffff, #3a3f52);
+  --color-field: light-dark(#ffffff, #12141c);
+  --color-row-hover: light-dark(#fafaff, #1d202c);
+  --color-row-selected: light-dark(#f0f0ff, #272950);
+
+  /* Text */
+  --color-ink: light-dark(#15161f, #eff0f6);
+  --color-ink-soft: light-dark(#464a5a, #c8ccda);
+  --color-muted: light-dark(#5b6072, #a4aabd);
+
+  /* Lines */
+  --color-line-card: light-dark(#e8eaf1, #262a37);
+  --color-line-control: light-dark(#dcdfe8, #3a3f50);
+  --color-line-table: light-dark(#cdd2de, #454b5f);
+  --color-line-cell: light-dark(#e1e4ed, #2f3443);
+  --color-line-field: light-dark(#8c91a3, #767d93);
+
+  /* Actions */
+  --color-primary: light-dark(#4340e6, #5b58ee);
+  --color-primary-hover: light-dark(#3431c4, #4d4adf);
+  --color-on-primary: light-dark(#ffffff, #ffffff);
+  --color-accent: light-dark(#4340e6, #9092ff);
+  --color-accent-ink: light-dark(#3431c4, #bfc0ff);
+  --color-accent-soft: light-dark(#ecebff, #2a2b55);
+
+  /* Status: strong text on its soft pair */
+  --color-positive: light-dark(#17663a, #82d9a6);
+  --color-positive-soft: light-dark(#e0f5e8, #173527);
+  --color-info: light-dark(#2c3fa8, #b0beff);
+  --color-info-soft: light-dark(#dfe5ff, #2b3564);
+  --color-warning: light-dark(#754600, #f3c46b);
+  --color-warning-soft: light-dark(#fff0cf, #3d2f13);
+  --color-negative: light-dark(#a82820, #ffa197);
+  --color-negative-soft: light-dark(#ffe9e6, #3b2124);
+
+  /* Money and progress bars */
+  --color-chart-overdue: light-dark(#d6382d, #e5533f);
+  --color-chart-main: light-dark(#4340e6, #898bff);
+  --color-chart-later: light-dark(#8f93ee, #565ac8);
+  --color-chart-rest: light-dark(#cfcef8, #34365f);
+  --color-chart-done: light-dark(#1d8a4e, #3aa76a);
+
+  /* Tooltips and logo */
+  --color-tooltip: light-dark(#15161f, #eff0f6);
+  --color-on-tooltip: light-dark(#ffffff, #15161f);
+  --color-brand-tint: light-dark(#b9b8ff, #c9c8ff);
+
+  /* Initials tiles */
+  --color-tile-coral: light-dark(#ffe3d3, #4a2a1c);
+  --color-tile-coral-ink: light-dark(#8a3410, #ffb797);
+  --color-tile-teal: light-dark(#d9f0ea, #173a34);
+  --color-tile-teal-ink: light-dark(#0d5a49, #86d9c4);
+  --color-tile-amber: light-dark(#fdebc2, #40320f);
+  --color-tile-amber-ink: light-dark(#704700, #f0c96a);
+  --color-tile-pink: light-dark(#fbdfef, #46233a);
+  --color-tile-pink-ink: light-dark(#7a2457, #f5a9d3);
+  --color-tile-blue: light-dark(#dcebfd, #1d3455);
+  --color-tile-blue-ink: light-dark(#1f4a86, #a3cbff);
+
+  /* Dialog backdrop */
+  --color-backdrop: light-dark(rgb(21 22 31 / 45%), rgb(0 0 0 / 60%));
+
+  --shadow-card: 0 1px 3px light-dark(rgb(21 22 31 / 4%), rgb(0 0 0 / 35%));
+  --shadow-control: 0 1px 2px light-dark(rgb(21 22 31 / 4%), rgb(0 0 0 / 30%));
+  --shadow-raised: 0 1px 3px light-dark(rgb(21 22 31 / 12%), rgb(0 0 0 / 45%));
+  --shadow-overlay: 0 12px 32px
+    light-dark(rgb(21 22 31 / 18%), rgb(0 0 0 / 55%));
+
+  --radius-check: 5px;
+  --radius-chip: 7px;
+  --radius-option: 8px;
+  --radius-control: 10px;
+  --radius-menu: 12px;
+  --radius-card: 16px;
+
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-body: 14px;
+  --text-body--line-height: 1.45;
+  --text-heading: 15px;
+  --text-heading--line-height: 1.35;
+  --text-heading--letter-spacing: -0.01em;
+  --text-title: 18px;
+  --text-title--line-height: 1.3;
+  --text-title--letter-spacing: -0.018em;
+  --text-figure-medium: 28px;
+  --text-figure-medium--line-height: 1.12;
+  --text-figure-medium--letter-spacing: -0.035em;
+  --text-figure: 34px;
+  --text-figure--line-height: 1.12;
+  --text-figure--letter-spacing: -0.035em;
+
+  --spacing-row: 32px;
+  --spacing-row-comfortable: 40px;
+  --spacing-control: 34px;
+  --spacing-touch: 44px;
+  --spacing-topbar: 52px;
+  --spacing-menu: 168px;
+  --spacing-menu-folded: 59px;
+}
