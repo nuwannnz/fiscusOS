@@ -130,6 +130,7 @@ test("accepts private and protected members and local variables", () =>
     "export class Entry { private memo = ''; protected total = 1; #lines = 1n; private add(value: number): number { return value + this.#lines.toString().length; } }",
     "export const isEmpty = (): boolean => { const count: number = 0; return count === 0; };",
     "function local(memo: string): string { return memo; } export const flag = (): boolean => local('') === '';",
+    "export class Entry { private constructor(total: bigint) { void total; } }",
   ));
 
 test("accepts members inherited from a library class", () =>
