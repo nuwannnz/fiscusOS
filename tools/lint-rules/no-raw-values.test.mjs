@@ -197,3 +197,9 @@ test("rejects raw types behind conditional and indexed access types", () =>
     "export type Get<Item> = Item extends true ? Item : string;",
     "export declare function get<Item extends { a: string }>(): Item['a'];",
   ));
+
+test("accepts a named tuple of concrete types", () =>
+  accepts(
+    `${IMPORT_MONEY} export type Lines = [Money, Money, ...Money[]];`,
+    `${IMPORT_MONEY} type Lines = readonly [Money, Money, ...Money[]]; export class Entry { constructor(readonly lines: Lines) {} }`,
+  ));

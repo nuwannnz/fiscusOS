@@ -62,6 +62,8 @@ export const findRawValues = (checker, sourceFile) => {
         walk(argument, node);
       }
     }
+    // A tuple's own members repeat its type arguments, plus a numeric length.
+    if (checker.isTupleType(type)) return;
     const { aliasSymbol } = type;
     // A local alias may name a library mapped type such as Record.
     const isOwn = [type.symbol, aliasSymbol].some((symbol) =>
