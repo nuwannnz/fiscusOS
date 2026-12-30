@@ -32,6 +32,8 @@ jobs:
             command: pnpm test
           - name: lint rule tests
             command: pnpm test:lint-rules
+          - name: dev environment
+            command: pnpm test:dev
           - name: factory tests
             command: node --test "tools/factory/**/*.test.mjs" ".claude/hooks/**/*.test.mjs"
     steps:

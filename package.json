@@ -12,7 +12,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:lint-rules": "node --test \"tools/lint-rules/**/*.test.mjs\"",
-    "test": "nx run-many --target=test --output-style=static"
+    "test:dev": "node --test \"tools/dev/**/*.test.mjs\"",
+    "test": "nx run-many --target=test --output-style=static",
+    "dev": "docker compose up --build --wait && echo \"All services are healthy\" && docker compose watch --no-up",
+    "dev:down": "docker compose down"
   },
   "devDependencies": {
     "@nx/eslint-plugin": "24.2.1",
