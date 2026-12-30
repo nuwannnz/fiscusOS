@@ -1,0 +1,16 @@
+{
+  "name": "@fiscus-os/workspace",
+  "version": "0.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": "26.x"
+  },
+  "scripts": {
+    "typecheck": "nx run-many --target=typecheck"
+  },
+  "devDependencies": {
+    "nx": "24.2.1",
+    "typescript": "6.0.3"
+  }
+}
