@@ -143,7 +143,7 @@ Domain and application code never passes raw numbers or strings. Every such valu
 - Fixed sets of values, such as invoice status, use closed union types, not open strings.
 - Raw values appear only inside these types and at the edges: HTTP, database, files and configuration. The edge converts them immediately.
 - Types shared across modules live in `core`; the rest live in their module's `domain`.
-- Lint rules flag raw `number`, `string` and `bigint` in public domain and application signatures. Review covers what lint cannot.
+- Lint rules flag raw `number`, `string` and `bigint` in public domain and application signatures; `boolean` is allowed. A module's value objects live in `domain/value-objects/`, the only folder exempt from this rule. Review covers what lint cannot.
 
 ### What belongs in the core
 

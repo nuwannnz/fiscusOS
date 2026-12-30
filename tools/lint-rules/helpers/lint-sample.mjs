@@ -24,16 +24,23 @@ const prepare = (graph) => {
   prepared = true;
 };
 
-export const lintSample = async (code, filePath, { graph = true } = {}) => {
+export const lintSampleMessages = async (
+  code,
+  filePath,
+  { graph = true } = {},
+) => {
   prepare(graph);
   const eslint = new ESLint({ cwd: sampleRoot, overrideConfigFile });
   const [result] = await eslint.lintText(code, { filePath });
   const fatal = result.messages.find((message) => message.fatal);
   if (fatal) throw new Error(`${filePath}: ${fatal.message}`);
-  return result.messages
-    .map((message) => message.ruleId)
-    .filter(
-      (ruleId) =>
-        ruleId?.startsWith("fiscus-os/") || ruleId === RESTRICTED_SYNTAX,
-    );
+  return result.messages.filter(
+    ({ ruleId }) =>
+      ruleId?.startsWith("fiscus-os/") || ruleId === RESTRICTED_SYNTAX,
+  );
+};
+
+export const lintSample = async (code, filePath, options) => {
+  const messages = await lintSampleMessages(code, filePath, options);
+  return messages.map((message) => message.ruleId);
 };
