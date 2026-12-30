@@ -6,12 +6,27 @@ export const meta = {
 };
 
 const MAX_FIX_ROUNDS = 2;
+const MAX_CHANGED_LINES = 1000;
 const text = { type: 'string' };
+const count = { type: 'integer', minimum: 0 };
 const blockedBy = { type: 'string', description: 'Why the work cannot continue. Empty if it can.' };
 const objectOf = (properties) => ({ type: 'object', properties, required: Object.keys(properties) });
 const listOf = (properties) => ({ type: 'array', items: objectOf(properties) });
 
-const PLAN = objectOf({ blockedBy, plan: text });
+const PLAN = objectOf({
+  blockedBy,
+  plan: text,
+  files: listOf({
+    file: text,
+    added: count,
+    deleted: count,
+    basis: { type: 'string', description: 'The comparable file or count the numbers rest on.' },
+  }),
+  approvedLines: {
+    ...count,
+    description: `A limit above ${MAX_CHANGED_LINES} changed lines that the spec explicitly approves, otherwise 0.`,
+  },
+});
 const WORK = objectOf({ blockedBy, summary: text });
 const REVIEW = objectOf({
   blockedBy,
@@ -41,10 +56,22 @@ const context = `Story ${story}. Its approved spec is .factory/spec.md. Work on 
 
 phase('Plan');
 const plan = await agent(`${context}\nPlan this story.`, { agentType: 'planner', model: 'opus', schema: PLAN });
-if (!plan || plan.blockedBy) return stop('Plan', plan);
+if (!plan) return stop('Plan', plan);
+
+const files = plan.files ?? [];
+const estimatedLines = files.reduce((total, { added, deleted }) => total + added + deleted, 0);
+const limit = Math.max(MAX_CHANGED_LINES, plan.approvedLines ?? 0);
+const estimate = files.length ? { estimatedLines, limit, files } : {};
+if (plan.blockedBy) return stop('Plan', plan, estimate);
+if (files.length === 0) return stop('Plan', { blockedBy: 'there is no size estimate.' });
+if (estimatedLines > limit) {
+  const reason = `the estimate is ${estimatedLines} changed lines, over the limit of ${limit}.`;
+  return stop('Plan', { blockedBy: reason }, estimate);
+}
 
 phase('Build');
-const build = await agent(`${context}\nBuild this story, following the plan.\n\n${plan.plan}`, {
+const size = `The plan estimates ${estimatedLines} changed lines. This is an estimate, not a cap.`;
+const build = await agent(`${context}\nBuild this story, following the plan. ${size}\n\n${plan.plan}`, {
   agentType: 'builder',
   model: 'sonnet',
   schema: WORK,
@@ -65,7 +92,7 @@ for (let round = 0; ; round += 1) {
   const failedChecks = checks.filter(({ exitCode, expectedToFail }) => (exitCode !== 0) !== (expectedToFail === true));
   const ranOrdinaryCheck = checks.some(({ expectedToFail }) => expectedToFail !== true);
   const checksPass = ranOrdinaryCheck && failedChecks.length === 0;
-  if (checksPass && findings.length === 0) return { status: 'ready', checks, fixRounds: round };
+  if (checksPass && findings.length === 0) return { status: 'ready', checks, fixRounds: round, estimatedLines };
   if (round === MAX_FIX_ROUNDS) {
     return stop('Review', { blockedBy: `problems remain after ${round} fix rounds.` }, { checks, findings });
   }
