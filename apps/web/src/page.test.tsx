@@ -1,5 +1,7 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { findRemoteAddresses } from "./test/helpers/find-remote-addresses.js";
+import { readBuiltFiles } from "./test/helpers/read-built-files.js";
 import { readBuiltPage } from "./test/helpers/read-built-page.js";
 
 describe("built page", () => {
@@ -36,6 +38,9 @@ describe("built page", () => {
 
     expect(addresses.length).toBeGreaterThan(0);
     for (const address of addresses) expect(address).toMatch(/^\/(?!\/)/);
+    for (const { name, text } of readBuiltFiles()) {
+      expect(findRemoteAddresses(text), name).toEqual([]);
+    }
   });
 
   it("shows the app in the built page's root element", async () => {
@@ -47,5 +52,6 @@ describe("built page", () => {
     expect(
       await screen.findByRole("heading", { level: 1, name: "fiscusOS" }),
     ).toBeDefined();
+    expect(findRemoteAddresses(document.documentElement.outerHTML)).toEqual([]);
   });
 });
