@@ -5,15 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { PRIVATE_TAG } from "./constants/sample-tags.mjs";
-import { findProjectProblems } from "./helpers/find-project-problems.mjs";
-
-const problemsFor = (root, tags, manifest = {}) =>
-  findProjectProblems({
-    root,
-    tags: [PRIVATE_TAG, ...tags],
-    manifest: { name: `@fiscus-os/${root.split("/").at(-1)}`, ...manifest },
-  });
+import { findProblemsFor as problemsFor } from "./helpers/find-problems-for.mjs";
 
 test("rejects an untagged project", () => {
   const { status, stderr } = spawnSync(

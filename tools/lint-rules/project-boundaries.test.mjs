@@ -1,5 +1,4 @@
 import { test } from "node:test";
-import { PROJECT_BOUNDARIES } from "./constants/rule-ids.mjs";
 import {
   APPLICATION_FILE,
   CORE_FILE,
@@ -8,13 +7,8 @@ import {
   UNKNOWN_PACKAGE_FILE,
   WEB_FILE,
 } from "./constants/sample-paths.mjs";
-import {
-  assertSampleAccepted,
-  assertSampleRejected,
-} from "./helpers/assert-sample.mjs";
-
-const rejects = (filePath, ...samples) =>
-  assertSampleRejected(PROJECT_BOUNDARIES, filePath, ...samples);
+import { assertBoundaryRejected as rejects } from "./helpers/assert-boundary-rejected.mjs";
+import { assertSampleAccepted } from "./helpers/assert-sample.mjs";
 
 test("core rejects another workspace package", () =>
   rejects(CORE_FILE, 'import "@fiscus-os/db";'));

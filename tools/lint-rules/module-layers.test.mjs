@@ -12,22 +12,10 @@ import {
   WEB_FILE,
 } from "./constants/sample-paths.mjs";
 import {
-  assertSampleAccepted,
-  assertSampleRejected,
-} from "./helpers/assert-sample.mjs";
-
-const accepts = (filePath, ...specifiers) =>
-  assertSampleAccepted(
-    filePath,
-    ...specifiers.map((specifier) => `import "${specifier}";`),
-  );
-
-const rejects = (filePath, ...specifiers) =>
-  assertSampleRejected(
-    MODULE_LAYERS,
-    filePath,
-    ...specifiers.map((specifier) => `import "${specifier}";`),
-  );
+  assertImportsAccepted as accepts,
+  assertImportsRejected as rejects,
+} from "./helpers/assert-imports.mjs";
+import { assertSampleRejected } from "./helpers/assert-sample.mjs";
 
 test("domain accepts core and rejects db", async () => {
   await accepts(DOMAIN_FILE, "@fiscus-os/core", "./other");
