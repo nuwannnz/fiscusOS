@@ -15,7 +15,7 @@ Items marked **[P]** are proposals to confirm during the pilot.
 | Area | Decision |
 |---|---|
 | Branches | `develop` is the default branch and receives every PR. `main` mirrors production. GitHub requires a PR for both, including from admins, and blocks force pushes and deletion |
-| Releases | The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` |
+| Releases | `pnpm release:prepare` creates the release branch, which reaches `develop` through a PR. The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` with `pnpm release:tag` |
 | Planning | GitHub holds the plan: milestones are epics, issues are stories, and a project board shows progress |
 | Release unit | One whole milestone, once every story in it is approved |
 | Start | The product owner adds `factory: go` to a story in the milestone. Each merge then starts the next story |

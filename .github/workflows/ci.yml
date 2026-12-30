@@ -43,6 +43,8 @@ jobs:
             browser: true
           - name: PR check tests
             command: pnpm test:pr-checks
+          - name: release tests
+            command: pnpm test:release
           - name: factory tests
             command: node --test "tools/factory/**/*.test.mjs" ".claude/hooks/**/*.test.mjs"
     steps:
