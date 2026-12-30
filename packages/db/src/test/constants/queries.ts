@@ -23,3 +23,5 @@ export const PUBLIC_PRIVILEGES =
 
 export const PASSWORD_HASH =
   "SELECT rolpassword FROM pg_authid WHERE rolname LIKE 'fiscus%' ORDER BY rolname";
+
+export const BACKEND_PID = "SELECT pg_backend_pid() AS pid";

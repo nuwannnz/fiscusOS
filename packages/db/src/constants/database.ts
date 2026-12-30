@@ -17,3 +17,6 @@ export const MIGRATION_LOCK_KEY = 7_162_534;
 export const MIGRATIONS_FOLDER = fileURLToPath(
   new URL("../../migrations", import.meta.url),
 );
+
+// The migrations repeat this name, because their text never changes.
+export const ORGANISATION_SETTING = "fiscus.org_id";
