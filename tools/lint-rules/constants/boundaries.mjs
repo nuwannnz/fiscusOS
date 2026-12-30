@@ -59,3 +59,10 @@ export const RESTRICTED_IMPORT_SYNTAX = [
     message: "Import a literal path so boundaries are checked.",
   },
 ];
+
+export const DEPENDENCY_CONSTRAINTS = Object.entries(ALLOWED_BY_KIND).map(
+  ([kind, allowed]) => ({
+    sourceTag: `type:${kind}`,
+    onlyDependOnLibsWithTags: allowed.map((target) => `type:${target}`),
+  }),
+);

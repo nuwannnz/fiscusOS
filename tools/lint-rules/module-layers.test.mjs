@@ -7,6 +7,7 @@ import {
   HTTP_FILE,
   INFRASTRUCTURE_FILE,
   LOGGER_FILE,
+  RECEIVABLES_FILE,
   UNLAYERED_FILE,
   WEB_FILE,
 } from "./constants/sample-paths.mjs";
@@ -79,7 +80,7 @@ test("domain rejects NestJS, Drizzle and Zod, including subpaths", () =>
   ));
 
 test("only application may import another module's entry point", async () => {
-  await accepts(APPLICATION_FILE, "@fiscus-os/receivables");
+  await accepts(RECEIVABLES_FILE, "@fiscus-os/ledger");
   for (const filePath of [
     DOMAIN_FILE,
     INFRASTRUCTURE_FILE,
