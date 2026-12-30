@@ -20,6 +20,7 @@ const runHook = (extra = { CLAUDE_CODE_REMOTE: 'true' }) =>
     env: {
       PATH: `${folder}:${process.env.PATH}`,
       DOCKERD_LOG: stateFile('dockerd.log'),
+      FACTORY_RUNC_WRAPPER: stateFile('wrapper-copy.sh'),
       ...extra,
     },
   });
@@ -47,12 +48,14 @@ test('does nothing in a local session or a local factory session', () => {
   }
 });
 
-test('starts the daemon with the wrapper set, without holding the session open', () => {
+test('starts the daemon with a copy of the wrapper, without holding the session open', () => {
   const { status, stdout, signal } = runHook();
   assert.deepEqual({ status, stdout, signal }, { status: 0, stdout: '', signal: null });
   const wrapper = readFileSync(stateFile('wrapper'), 'utf8').trim();
-  assert.match(wrapper, /\/tools\/factory\/runc-with-proxy-ca\.sh$/);
+  assert.equal(wrapper, stateFile('wrapper-copy.sh'));
   accessSync(wrapper, constants.X_OK);
+  const source = new URL('../../tools/factory/runc-with-proxy-ca.sh', import.meta.url);
+  assert.equal(readFileSync(wrapper, 'utf8'), readFileSync(source, 'utf8'));
 });
 
 test('leaves a daemon that already responds alone', () => {
@@ -67,6 +70,13 @@ test('says so and carries on when the daemon stops at once', () => {
   assert.equal(status, 0);
   assert.match(stdout, /^Docker did not start.*dockerd\.log\n$/);
   assert.equal(readFileSync(stateFile('dockerd.log'), 'utf8'), 'broken\n');
+});
+
+test('says so and carries on when the wrapper cannot be copied', () => {
+  const { status, stdout } = runHook({ CLAUDE_CODE_REMOTE: 'true', FACTORY_RUNC_WRAPPER: stateFile('missing/copy.sh') });
+  assert.equal(status, 0);
+  assert.match(stdout, /^Docker did not start.*\n$/);
+  assert.equal(existsSync(stateFile('wrapper')), false);
 });
 
 test('stops waiting for a daemon that never responds', () => {
