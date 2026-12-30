@@ -4,10 +4,12 @@ import { NO_RAW_VALUES } from "./constants/rule-ids.mjs";
 import { IMPORT_MONEY } from "./constants/sample-code.mjs";
 import {
   APPLICATION_FILE,
+  APPLICATION_VALUE_OBJECT_FILE,
   CORE_FILE,
   DOMAIN_FILE,
   HTTP_FILE,
   INFRASTRUCTURE_FILE,
+  NESTED_VALUE_OBJECT_FILE,
   VALUE_OBJECT_FILE,
   WEB_FILE,
 } from "./constants/sample-paths.mjs";
@@ -142,6 +144,19 @@ test("accepts a raw value in a value object file", () =>
     VALUE_OBJECT_FILE,
     "export class Money { constructor(readonly minorUnits: bigint) {} }",
   ));
+
+test("exempts no value-objects folder but the domain one", async () => {
+  for (const filePath of [
+    APPLICATION_VALUE_OBJECT_FILE,
+    NESTED_VALUE_OBJECT_FILE,
+  ]) {
+    await assertSampleRejected(
+      NO_RAW_VALUES,
+      filePath,
+      "export declare function post(memo: string): void;",
+    );
+  }
+});
 
 test("ignores files outside domain and application", async () => {
   for (const filePath of [

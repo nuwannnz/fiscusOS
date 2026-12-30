@@ -15,3 +15,7 @@ export const UNKNOWN_APP_FILE = "apps/admin/src/sample.ts";
 export const UNKNOWN_PACKAGE_FILE = "packages/shared/src/sample.ts";
 export const VALUE_OBJECT_FILE =
   "packages/modules/ledger/src/domain/value-objects/money.ts";
+export const APPLICATION_VALUE_OBJECT_FILE =
+  "packages/modules/ledger/src/application/value-objects/sample.ts";
+export const NESTED_VALUE_OBJECT_FILE =
+  "packages/modules/ledger/src/domain/invoice/value-objects/sample.ts";
