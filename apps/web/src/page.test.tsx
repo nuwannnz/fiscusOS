@@ -1,0 +1,51 @@
+import { screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { readBuiltPage } from "./test/helpers/read-built-page.js";
+
+describe("built page", () => {
+  it("has a language and a title", () => {
+    const page = readBuiltPage();
+
+    expect(page.documentElement.lang).toBe("en");
+    expect(page.title).toBe("fiscusOS");
+  });
+
+  it("sets the viewport to the device width", () => {
+    const viewport = readBuiltPage().querySelector('meta[name="viewport"]');
+
+    expect(viewport?.getAttribute("content")).toBe(
+      "width=device-width, initial-scale=1",
+    );
+  });
+
+  it("says that JavaScript is required when it is disabled", () => {
+    const notice = readBuiltPage().querySelector("noscript");
+
+    expect(notice?.textContent?.replace(/\s+/g, " ").trim()).toBe(
+      "fiscusOS requires JavaScript. Turn it on in your browser, then reload this page.",
+    );
+  });
+
+  it("loads nothing from other hosts", () => {
+    const addresses = [
+      ...readBuiltPage().querySelectorAll("[src], [href]"),
+    ].map(
+      (element) =>
+        element.getAttribute("src") ?? element.getAttribute("href") ?? "",
+    );
+
+    expect(addresses.length).toBeGreaterThan(0);
+    for (const address of addresses) expect(address).toMatch(/^\/(?!\/)/);
+  });
+
+  it("shows the app in the built page's root element", async () => {
+    const root = readBuiltPage().querySelector("#root");
+    document.body.append(document.adoptNode(root!));
+
+    await import("./main.js");
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "fiscusOS" }),
+    ).toBeDefined();
+  });
+});
