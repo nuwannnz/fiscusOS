@@ -75,6 +75,20 @@ If a PR merges but the next story does not start, run the Factory workflow from 
 
 New stories use the Story issue template.
 
+### Creating a story
+
+The `create-story` skill writes stories, so that size problems are found before approval instead of during a build:
+
+1. It drafts the spec, and the `planner` agent plans it against the current code.
+2. If the plan's estimate is over 400 changed lines, it splits the story and plans each part again, until every part fits.
+3. It checks that every dependency is listed and will exist: other stories, packages, services, settings and secrets. New packages are listed as choices to approve, and stories that must come first become "Blocked by" links.
+4. It checks that the epic has at most 5 stories, counting closed ones. If the new stories do not fit, the product owner decides how to divide the epic.
+5. It creates the issues without `approved`, and reports each estimate.
+
+The estimate is a judgement, so the planner checks it again when the story is built.
+
+### Approving a story
+
 - **Only the product owner approves a spec**, by adding `approved`. Agents never do. The factory ignores `approved` and `factory: go` if anyone but the repository owner added them, and refuses stories the owner did not write.
 - An open question or a **[P]** marker blocks approval.
 - Editing a story's text or title removes `approved`, so a changed spec is always approved again.
@@ -117,7 +131,7 @@ The session stops and reports, instead of guessing, when:
 
 - the spec is ambiguous or conflicts with the architecture
 - findings remain after 2 fix rounds
-- the change will clearly exceed about 200 lines
+- the planner estimates more than 400 changed lines, because the story grew or the code changed since it was created
 - an agent fails or a usage limit is reached
 
 ## 5. Environment

@@ -28,6 +28,14 @@ What it leaves out, and where that belongs.
 
 - Inputs or states that are easy to miss, and what should happen.
 
+## Dependencies
+
+- **Stories:** each story that must be merged first, as `#<issue>`, and what this one needs from it.
+- **Packages:** each new package, where it is installed, and why. Say if it is not already in the docs.
+- **Other:** services, settings, secrets, tools or decisions that must be in place.
+
+Write "None." for any that do not apply.
+
 ## Expected files
 
 - Paths that will probably change.
