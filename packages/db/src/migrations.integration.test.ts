@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 import { describe, expect, it } from "vitest";
@@ -12,7 +12,10 @@ import { queryDatabase } from "./test/helpers/query-database.js";
 import { runBuiltCommand } from "./test/helpers/run-built-command.js";
 import { startDatabase } from "./test/helpers/start-database.js";
 import { startMigratedDatabase } from "./test/helpers/start-migrated-database.js";
-import { writeMigrations } from "./test/helpers/write-migrations.js";
+import {
+  type Migration,
+  writeMigrations,
+} from "./test/helpers/write-migrations.js";
 
 describe("a migrated database", () => {
   let database: Awaited<ReturnType<typeof startMigratedDatabase>>;
@@ -175,6 +178,83 @@ describe("a new server", () => {
         "SELECT to_regclass('first') AS found",
       ),
     ).toEqual([{ found: null }]);
+  });
+
+  const applyMigrations = async (migrations: Migration[]) => {
+    await setup();
+    const migrationsFolder = await writeMigrations(migrations);
+    await migrateDatabase({ ...urls, migrationsFolder });
+    return migrationsFolder;
+  };
+
+  const expectRefusal = async (migrationsFolder: string, message: string) => {
+    const before = await queryDatabase(urls.adminUrl, queries.APPLIED);
+
+    await expect(
+      migrateDatabase({ ...urls, migrationsFolder }),
+    ).rejects.toThrow(message);
+    expect(await queryDatabase(urls.adminUrl, queries.APPLIED)).toEqual(before);
+    expect(
+      await queryDatabase(
+        urls.adminUrl,
+        "SELECT to_regclass('added') AS found",
+      ),
+    ).toEqual([{ found: null }]);
+  };
+
+  const first = { when: 1000, sql: "CREATE TABLE first (id int)" };
+  const second = { when: 2000, sql: "CREATE TABLE second (id int)" };
+  const added = { when: 3000, sql: "CREATE TABLE added (id int)" };
+
+  it("migrate refuses a changed migration and changes nothing", async () => {
+    const folder = await applyMigrations([first, second]);
+    await writeMigrations(
+      [{ ...first, sql: "CREATE TABLE first (id bigint)" }, second, added],
+      folder,
+    );
+
+    await expectRefusal(
+      folder,
+      "Migration migration_1000 was changed after it was applied. Restore its file, and make the change in a new migration. Nothing was changed.",
+    );
+  });
+
+  it("migrate refuses a removed migration and changes nothing", async () => {
+    const folder = await applyMigrations([first, second]);
+    await writeMigrations([second, added], folder);
+
+    await expectRefusal(
+      folder,
+      "The migration dated 1970-01-01T00:00:01.000Z was applied, but its file was removed. Restore it. Nothing was changed.",
+    );
+
+    await writeMigrations([first, second, added], folder);
+    await rm(join(folder, "migration_1000.sql"));
+
+    await expectRefusal(folder, join(folder, "migration_1000.sql"));
+  });
+
+  it("migrate refuses a migration dated earlier than an applied one and changes nothing", async () => {
+    const folder = await applyMigrations([first, second]);
+
+    for (const when of [1500, second.when]) {
+      const late = { when, tag: "late", sql: "CREATE TABLE late (id int)" };
+      await writeMigrations([first, second, added, late], folder);
+
+      await expectRefusal(
+        folder,
+        "Migration late is dated earlier than one already applied. Generate it again on the latest develop. Nothing was changed.",
+      );
+    }
+  });
+
+  it("migrate accepts new migrations added after the applied ones", async () => {
+    const folder = await applyMigrations([first, second]);
+    await writeMigrations([first, second, added], folder);
+
+    await migrateDatabase({ ...urls, migrationsFolder: folder });
+
+    expect(await queryDatabase(urls.adminUrl, queries.APPLIED)).toHaveLength(3);
   });
 
   it("two simultaneous runs apply each migration once", async () => {
