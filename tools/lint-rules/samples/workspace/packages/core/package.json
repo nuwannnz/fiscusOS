@@ -1,0 +1,14 @@
+{
+  "name": "@fiscus-os/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "nx": {
+    "tags": [
+      "type:core"
+    ]
+  }
+}

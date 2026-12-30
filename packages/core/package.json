@@ -6,5 +6,10 @@
   "scripts": {
     "typecheck": "tsc --build",
     "test": "vitest run"
+  },
+  "nx": {
+    "tags": [
+      "type:core"
+    ]
   }
 }

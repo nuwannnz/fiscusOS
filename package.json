@@ -8,13 +8,14 @@
   },
   "scripts": {
     "typecheck": "nx run-many --target=typecheck",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "node tools/lint-rules/check-projects.mjs && eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:lint-rules": "node --test \"tools/lint-rules/**/*.test.mjs\"",
     "test": "nx run-many --target=test --output-style=static"
   },
   "devDependencies": {
+    "@nx/eslint-plugin": "24.2.1",
     "eslint": "10.17.0",
     "fast-check": "5.0.1",
     "nx": "24.2.1",

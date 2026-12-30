@@ -1,0 +1,9 @@
+{
+  "name": "@fiscus-os/sample-workspace",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "packages/modules/*"
+  ]
+}

@@ -2,6 +2,9 @@
   "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "analytics": false,
   "neverConnectToCloud": true,
+  "pluginsConfig": {
+    "@nx/js": { "analyzeSourceFiles": true }
+  },
   "namedInputs": {
     "default": ["{projectRoot}/**/*", "{workspaceRoot}/tsconfig.base.json"]
   },
