@@ -15,5 +15,33 @@
     },
     "test": { "cache": false },
     "test:integration": { "cache": false }
+  },
+  "release": {
+    "projects": ["*"],
+    "projectsRelationship": "fixed",
+    "releaseTag": { "pattern": "v{version}" },
+    "version": {
+      "currentVersionResolver": "disk",
+      "versionActionsOptions": { "skipLockFileUpdate": true },
+      "git": {
+        "commit": false,
+        "tag": false,
+        "push": false,
+        "stageChanges": false
+      }
+    },
+    "changelog": {
+      "projectChangelogs": false,
+      "workspaceChangelog": {
+        "createRelease": false,
+        "renderOptions": { "authors": false, "applyUsernameToAuthors": false }
+      },
+      "git": {
+        "commit": false,
+        "tag": false,
+        "push": false,
+        "stageChanges": false
+      }
+    }
   }
 }

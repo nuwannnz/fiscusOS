@@ -10,3 +10,6 @@ export const TAG_PATTERN = /^v\d+\.\d+\.\d+$/;
 export const COMMIT_HEADER =
   /^(?<type>[^\s():!]+)(?:\s*\(.+\))?(?<breaking>!)?: .+$/u;
 export const BREAKING_FOOTER = /BREAKING[ -]CHANGE:/;
+// The root and the folders in `pnpm-workspace.yaml`.
+export const MANIFEST_PATTERN =
+  /^((apps|packages|packages\/modules)\/[^/]+\/)?package\.json$/;
