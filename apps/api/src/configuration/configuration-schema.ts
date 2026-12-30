@@ -1,0 +1,10 @@
+import { z } from "zod";
+import { MAX_PORT, PORT_EXPECTATION } from "./constants/port.js";
+
+export const configurationSchema = z.object({
+  PORT: z
+    .string({ error: PORT_EXPECTATION })
+    .regex(/^[1-9]\d{0,4}$/, { error: PORT_EXPECTATION })
+    .transform(Number)
+    .pipe(z.number().max(MAX_PORT, { error: PORT_EXPECTATION })),
+});
