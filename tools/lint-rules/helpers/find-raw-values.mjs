@@ -1,0 +1,136 @@
+import ts from "typescript";
+import { HIDDEN_MODIFIERS, RAW_TYPE_FLAGS } from "../constants/raw-values.mjs";
+
+const findRawName = (type) =>
+  RAW_TYPE_FLAGS.find(([flag]) => type.flags & flag)?.[1];
+
+const isHidden = (declaration) =>
+  Boolean(ts.getCombinedModifierFlags(declaration) & HIDDEN_MODIFIERS) ||
+  Boolean(declaration.name && ts.isPrivateIdentifier(declaration.name));
+
+export const findRawValues = (checker, sourceFile) => {
+  const found = new Map();
+  const visited = new Map();
+  const openAliases = new Set();
+  const isLocal = (declaration) => declaration?.getSourceFile() === sourceFile;
+
+  // A concrete type may be a brand on a raw one.
+  const isBranded = (members) =>
+    members.some(findRawName) &&
+    members.some(
+      (member) =>
+        !findRawName(member) && checker.getPropertiesOfType(member).length > 0,
+    );
+
+  const walk = (type, node) => {
+    const raw = findRawName(type);
+    if (raw) {
+      found.set(node, raw);
+      return;
+    }
+    if (!visited.has(node)) visited.set(node, new Set());
+    if (visited.get(node).has(type)) return;
+    visited.get(node).add(type);
+
+    if (type.isIntersection() && isBranded(type.types)) return;
+    if (type.isUnionOrIntersection()) {
+      for (const member of type.types) walk(member, node);
+      return;
+    }
+    if (type.isTypeParameter()) {
+      const constraint = checker.getBaseConstraintOfType(type);
+      if (constraint) walk(constraint, node);
+      return;
+    }
+    for (const argument of type.aliasTypeArguments ?? []) walk(argument, node);
+    if (!(type.flags & ts.TypeFlags.Object)) return;
+    const isReference = type.objectFlags & ts.ObjectFlags.Reference;
+    if (isReference) {
+      for (const argument of checker.getTypeArguments(type)) {
+        walk(argument, node);
+      }
+    }
+    if (!type.symbol?.declarations?.some(isLocal)) return;
+    // A recursive generic alias expands forever.
+    const { aliasSymbol } = type;
+    if (openAliases.has(aliasSymbol)) return;
+    if (aliasSymbol) openAliases.add(aliasSymbol);
+    walkMembers(isReference ? type.target : type, node);
+    openAliases.delete(aliasSymbol);
+  };
+
+  const walkMembers = (type, node) => {
+    for (const property of checker.getPropertiesOfType(type)) {
+      walkProperty(property, node);
+    }
+    for (const signature of [
+      ...type.getCallSignatures(),
+      ...type.getConstructSignatures(),
+    ]) {
+      walkSignature(signature);
+    }
+    for (const index of checker.getIndexInfosOfType(type)) {
+      if (index.declaration && !isLocal(index.declaration)) continue;
+      walk(index.keyType, index.declaration ?? node);
+      walk(index.type, index.declaration ?? node);
+    }
+  };
+
+  const walkProperty = (property, node) => {
+    const declarations = property.declarations ?? [];
+    const local = declarations.filter(isLocal);
+    // Mapped type properties have no declaration, unlike inherited ones.
+    if (declarations.length > 0 && local.length === 0) return;
+    if (declarations.some(isHidden)) return;
+    const readable = local.find(
+      (declaration) => !ts.isSetAccessorDeclaration(declaration),
+    );
+    if (readable || local.length === 0) {
+      walk(checker.getTypeOfSymbol(property), readable ?? node);
+    }
+    for (const setter of local.filter(ts.isSetAccessorDeclaration)) {
+      const [parameter] = setter.parameters;
+      walk(checker.getTypeAtLocation(parameter), parameter);
+    }
+  };
+
+  // Inherited and default constructors have no local declaration.
+  const walkSignature = (signature) => {
+    const declaration = signature.getDeclaration();
+    if (!isLocal(declaration) || isHidden(declaration)) return;
+    for (const parameter of signature.getParameters()) {
+      walk(
+        checker.getTypeOfSymbol(parameter),
+        parameter.valueDeclaration ?? declaration,
+      );
+    }
+    walk(checker.getReturnTypeOfSignature(signature), declaration);
+  };
+
+  const walkExport = (symbol) => {
+    const declaration = symbol.declarations?.find(isLocal);
+    // Re-exports are checked in the file that declares them.
+    if (!declaration) return;
+    const { Class, Interface, TypeAlias } = ts.SymbolFlags;
+    if (symbol.flags & (Class | Interface | TypeAlias)) {
+      walk(checker.getDeclaredTypeOfSymbol(symbol), declaration);
+    }
+    if (symbol.flags & (Interface | TypeAlias)) return;
+    const type = checker.getTypeOfSymbol(symbol);
+    const isCallable =
+      type.getCallSignatures().length > 0 ||
+      type.getConstructSignatures().length > 0;
+    if (isCallable) walk(type, declaration);
+  };
+
+  const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
+  if (!moduleSymbol) return found;
+  for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
+    walkExport(
+      symbol.flags & ts.SymbolFlags.Alias
+        ? checker.getAliasedSymbol(symbol)
+        : symbol,
+    );
+  }
+  return found;
+};

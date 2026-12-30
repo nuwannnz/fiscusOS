@@ -1,0 +1,156 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { NO_RAW_VALUES } from "./constants/rule-ids.mjs";
+import { IMPORT_MONEY } from "./constants/sample-code.mjs";
+import {
+  APPLICATION_FILE,
+  CORE_FILE,
+  DOMAIN_FILE,
+  HTTP_FILE,
+  INFRASTRUCTURE_FILE,
+  VALUE_OBJECT_FILE,
+  WEB_FILE,
+} from "./constants/sample-paths.mjs";
+import {
+  assertSampleAccepted,
+  assertSampleRejected,
+} from "./helpers/assert-sample.mjs";
+import { lintSampleMessages } from "./helpers/lint-sample.mjs";
+
+const rejects = (...samples) =>
+  assertSampleRejected(NO_RAW_VALUES, DOMAIN_FILE, ...samples);
+const accepts = (...samples) => assertSampleAccepted(DOMAIN_FILE, ...samples);
+
+test("rejects each of the three raw types as a parameter, return type and property", async () => {
+  for (const filePath of [DOMAIN_FILE, APPLICATION_FILE]) {
+    for (const raw of ["string", "number", "bigint"]) {
+      await assertSampleRejected(
+        NO_RAW_VALUES,
+        filePath,
+        `export function post(value: ${raw}): void { void value; }`,
+        `export declare function total(): ${raw};`,
+        `export class Entry { declare value: ${raw}; }`,
+        `export interface Entry { value: ${raw} }`,
+      );
+    }
+  }
+});
+
+test("names the rule and suggests a concrete type", async () => {
+  const [message] = await lintSampleMessages(
+    "export interface Entry { total: bigint }",
+    DOMAIN_FILE,
+  );
+  assert.match(message.message, /no-raw-values.*'bigint'.*Money/);
+});
+
+test("rejects raw types nested in arrays, unions, promises, generics and object types", () =>
+  rejects(
+    "export declare function load(): Promise<string>;",
+    "export interface Entry { lines: number[] }",
+    "export interface Entry { memo: string | null }",
+    "export declare function sum(): { total: number };",
+    "export declare function flags(): Map<string, boolean>;",
+    'export declare function sum(): Readonly<Record<"net", number>>;',
+    "export declare function each(callback: (line: number) => void): void;",
+    "export declare function first<Value extends string>(value: Value): void;",
+    "export interface Lookup { [key: string]: boolean }",
+    "export declare function pair(): [boolean, bigint];",
+    "export type Totals = { [Key in 'net' | 'tax']: number };",
+  ));
+
+test("rejects a local alias of a raw type", () =>
+  rejects(
+    "type Memo = string; export declare function post(memo: Memo): void;",
+    "interface Line { total: number } export declare function post(line: Line): void;",
+    "export type InvoiceNumber = string;",
+  ));
+
+test("rejects an inferred raw return type", () =>
+  rejects(
+    "export const count = () => 1 + Math.random();",
+    'export async function name() { return String("memo"); }',
+    "export class Entry { total() { return BigInt(1); } }",
+  ));
+
+test("rejects a raw constructor parameter", () =>
+  rejects(
+    "export class Entry { constructor(total: bigint) { void total; } }",
+    "export class Entry { constructor(private readonly total: bigint) {} }",
+  ));
+
+test("rejects an open union", () =>
+  rejects(
+    "export declare function post(status: 'draft' | string): void;",
+    "export declare function post(status: 'draft' | (string & {})): void;",
+    "export declare function post(code: `INV-${string}`): void;",
+  ));
+
+test("rejects functions exported by name or by default", () =>
+  rejects(
+    "function post(memo: string): void { void memo; } export { post };",
+    "export default function (memo: string): void { void memo; }",
+    "export default (memo: string): void => { void memo; };",
+  ));
+
+test("rejects every use of the same raw type", async () => {
+  const messages = await lintSampleMessages(
+    "export declare function post(memos: string[]): void;\nexport declare function send(memos: string[]): void;",
+    DOMAIN_FILE,
+  );
+  assert.deepEqual(
+    messages.map((message) => message.line),
+    [1, 2],
+  );
+});
+
+test("rejects a raw setter and static method", () =>
+  rejects(
+    "export class Entry { set memo(value: string) { void value; } }",
+    "export class Entry { static parse(text: string): void { void text; } }",
+  ));
+
+test("accepts a concrete type, boolean, and a closed union of string literals", () =>
+  accepts(
+    `${IMPORT_MONEY} export declare function post(amount: Money): Promise<Money[]>;`,
+    "export declare function isPosted(draft: boolean): boolean;",
+    "export declare function post(status: 'draft' | 'posted'): void;",
+    'type AccountId = string & { readonly brand: "AccountId" }; export declare function find(id: AccountId): AccountId;',
+    "export interface Tree { children: Tree[] }",
+    "export type Nested<Item> = { child?: Nested<Item[]> };",
+  ));
+
+test("reads the types of imported value objects", () =>
+  rejects(
+    `${IMPORT_MONEY} export const minor = (money: Money) => money.minorUnits;`,
+  ));
+
+test("accepts private and protected members and local variables", () =>
+  accepts(
+    "export class Entry { private memo = ''; protected total = 1; #lines = 1n; private add(value: number): number { return value + this.#lines.toString().length; } }",
+    "export const isEmpty = (): boolean => { const count: number = 0; return count === 0; };",
+    "function local(memo: string): string { return memo; } export const flag = (): boolean => local('') === '';",
+  ));
+
+test("accepts members inherited from a library class", () =>
+  accepts("export class PeriodClosedError extends Error {}"));
+
+test("accepts a raw value in a value object file", () =>
+  assertSampleAccepted(
+    VALUE_OBJECT_FILE,
+    "export class Money { constructor(readonly minorUnits: bigint) {} }",
+  ));
+
+test("ignores files outside domain and application", async () => {
+  for (const filePath of [
+    CORE_FILE,
+    INFRASTRUCTURE_FILE,
+    HTTP_FILE,
+    WEB_FILE,
+  ]) {
+    await assertSampleAccepted(
+      filePath,
+      "export function post(memo: string): string { return memo; }",
+    );
+  }
+});
