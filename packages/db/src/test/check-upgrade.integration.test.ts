@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { checkUpgrade } from "./check-upgrade.js";
+import {
+  ADDED_MIGRATION,
+  FIRST_MIGRATION,
+  SECOND_MIGRATION,
+} from "./constants/upgrade-migrations.js";
 import { UPGRADE_TIMEOUT_MS } from "./constants/upgrade.js";
 import { createUpgradeRepository } from "./helpers/create-upgrade-repository.js";
 import { findContainers } from "./helpers/find-containers.js";
 import { runBuiltCommand } from "./helpers/run-built-command.js";
 import { startDatabase } from "./helpers/start-database.js";
-
-const first = { when: 1000, sql: "CREATE TABLE first (id int)" };
-const second = { when: 2000, sql: "CREATE TABLE second (id int)" };
-const added = { when: 3000, sql: "CREATE TABLE added (id int)" };
 
 describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
   let repository: Awaited<ReturnType<typeof createUpgradeRepository>>;
@@ -23,7 +24,7 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
   const check = () => checkUpgrade({ folder: repository.path, start });
 
   const release = async (tag = "v0.1.0") => {
-    await repository.commitMigrations([first, second]);
+    await repository.commitMigrations([FIRST_MIGRATION, SECOND_MIGRATION]);
     repository.tagRelease(tag);
   };
 
@@ -45,7 +46,11 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
 
   it("a new migration upgrades the previous release", async () => {
     await release();
-    await repository.commitMigrations([first, second, added]);
+    await repository.commitMigrations([
+      FIRST_MIGRATION,
+      SECOND_MIGRATION,
+      ADDED_MIGRATION,
+    ]);
 
     await expect(check()).resolves.toBe(
       "The current migrations upgrade v0.1.0.",
@@ -56,17 +61,24 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
   it.each([
     {
       change: "changed",
-      migrations: [{ ...first, sql: "CREATE TABLE other (id int)" }, second],
+      migrations: [
+        { ...FIRST_MIGRATION, sql: "CREATE TABLE other (id int)" },
+        SECOND_MIGRATION,
+      ],
       message: "Migration migration_1000 was changed after it was applied",
     },
     {
       change: "removed",
-      migrations: [second],
+      migrations: [SECOND_MIGRATION],
       message: "1970-01-01T00:00:01.000Z was applied, but its file was removed",
     },
     {
       change: "put out of order",
-      migrations: [first, second, { ...added, when: 1500 }],
+      migrations: [
+        FIRST_MIGRATION,
+        SECOND_MIGRATION,
+        { ...ADDED_MIGRATION, when: 1500 },
+      ],
       message: "Migration migration_1500 is dated earlier",
     },
   ])(
@@ -82,8 +94,8 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
   it("reports a new migration that fails on the released schema", async () => {
     await release();
     await repository.commitMigrations([
-      first,
-      second,
+      FIRST_MIGRATION,
+      SECOND_MIGRATION,
       { when: 3000, sql: "CREATE TABLE first (id int)" },
     ]);
 
@@ -103,7 +115,7 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
   });
 
   it("with no release tag, says so and passes", async () => {
-    await repository.commitMigrations([first]);
+    await repository.commitMigrations([FIRST_MIGRATION]);
 
     await expect(check()).resolves.toBe(
       "There is no earlier release, so there is nothing to upgrade.",
@@ -113,7 +125,11 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
 
   it("a shallow clone fails and says how to fetch the tags", async () => {
     await release();
-    await repository.commitMigrations([first, second, added]);
+    await repository.commitMigrations([
+      FIRST_MIGRATION,
+      SECOND_MIGRATION,
+      ADDED_MIGRATION,
+    ]);
 
     const { status, output } = runBuiltCommand(
       "test/upgrade.js",
@@ -131,7 +147,7 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
   it("a release without a migrations folder counts as an empty database", async () => {
     await repository.commitFile("README.md");
     repository.tagRelease("v0.1.0");
-    await repository.commitMigrations([first]);
+    await repository.commitMigrations([FIRST_MIGRATION]);
 
     await expect(check()).resolves.toBe(
       "The current migrations upgrade v0.1.0.",
@@ -140,14 +156,18 @@ describe("the upgrade check", { timeout: UPGRADE_TIMEOUT_MS }, () => {
 
   it("leaves the checkout unchanged and removes its container", async () => {
     await release();
-    await repository.commitMigrations([first, second, added]);
+    await repository.commitMigrations([
+      FIRST_MIGRATION,
+      SECOND_MIGRATION,
+      ADDED_MIGRATION,
+    ]);
     const passing = repository.snapshot();
 
     await check();
 
     expect(repository.snapshot()).toEqual(passing);
 
-    await repository.commitMigrations([second]);
+    await repository.commitMigrations([SECOND_MIGRATION]);
     const failing = repository.snapshot();
 
     await expect(check()).rejects.toThrow("was removed");
