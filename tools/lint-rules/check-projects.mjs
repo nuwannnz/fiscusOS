@@ -1,10 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { findProjectProblems } from "./helpers/find-project-problems.mjs";
+import { readJson } from "./helpers/read-json.mjs";
 import { writeGraph } from "./helpers/write-graph.mjs";
-
-const readJson = (file) => JSON.parse(readFileSync(file, "utf8"));
 
 // Also caches the graph that the project-boundaries lint rule reads.
 const directory = mkdtempSync(join(tmpdir(), "nx-projects-"));
