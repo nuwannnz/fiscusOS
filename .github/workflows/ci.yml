@@ -36,6 +36,9 @@ jobs:
             command: pnpm test:lint-rules
           - name: dev environment
             command: pnpm test:dev
+          - name: browser tests
+            command: pnpm e2e
+            browser: true
           - name: factory tests
             command: node --test "tools/factory/**/*.test.mjs" ".claude/hooks/**/*.test.mjs"
     steps:
@@ -48,7 +51,14 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - if: matrix.browser
+        run: pnpm --filter @fiscus-os/e2e exec playwright install --with-deps chromium
       - run: ${{ matrix.command }}
+      - if: failure() && matrix.browser
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: apps/e2e/dist/test-results
 
   # Every other job must be listed in needs.
   ci:
