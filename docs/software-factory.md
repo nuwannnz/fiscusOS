@@ -14,7 +14,7 @@ Items marked **[P]** are proposals to confirm during the pilot.
 
 | Area | Decision |
 |---|---|
-| Branches | `develop` is the default branch and receives every PR. `main` mirrors production |
+| Branches | `develop` is the default branch and receives every PR. `main` mirrors production. GitHub requires a PR for both, including from admins, and blocks force pushes and deletion |
 | Releases | The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` |
 | Release unit | One whole epic, once every story has an approved spec |
 | Start | The product owner says "start factory on epic 0" |
@@ -107,7 +107,7 @@ No study found shows that role specialists beat generic agents. The last row que
 
 | Risk | Response |
 |---|---|
-| The repository is public, so branch protection is available, but it is not set up. Nothing technically stops a push or merge to `develop`, even when CI fails | During the pilot, the product owner merges every PR and checks CI first. Set up branch protection before automatic merging |
+| GitHub requires a PR for `develop` and `main`, but does not yet require CI to pass, and an agent could still merge its own PR | During the pilot, the product owner merges every PR and checks CI first. Require the `ci` check once E0-11 has merged |
 | Pro's limits run out mid-story | One story at a time; record usage in the pilot |
 | Agents weaken tests or checks to pass | The reviewer looks for this, and the product owner reviews every such change |
 | Agents' commits carry the product owner's GitHub identity, so a required approval could lock them out | Use a required check and manual merging instead |
@@ -132,6 +132,5 @@ If workflows do not run in the cloud, the main session calls the same three agen
 
 | # | Decision | Needed before |
 |---|---|---|
-| 1 | Which branch protection rules to use | Automatic merging |
-| 2 | How a stopped story notifies the product owner, beyond the session itself | Automatic chaining |
-| 3 | Whether Claude Pro is enough | After the pilot |
+| 1 | How a stopped story notifies the product owner, beyond the session itself | Automatic chaining |
+| 2 | Whether Claude Pro is enough | After the pilot |
