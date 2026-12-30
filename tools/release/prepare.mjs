@@ -1,3 +1,5 @@
+import { DEVELOP } from "./constants/release.mjs";
+import { assertReady } from "./helpers/assert-ready.mjs";
 import { describeNothing } from "./helpers/describe-nothing.mjs";
 import { planRelease } from "./helpers/plan-release.mjs";
 import { runCommand } from "./helpers/run-command.mjs";
@@ -5,6 +7,7 @@ import { runGit } from "./helpers/run-git.mjs";
 import { writeRelease } from "./helpers/write-release.mjs";
 
 await runCommand(async () => {
+  assertReady(DEVELOP);
   const plan = planRelease();
   if (!plan.version) {
     console.log(describeNothing(plan.previousTag));
