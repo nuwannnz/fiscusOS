@@ -45,6 +45,8 @@ jobs:
             command: pnpm test:pr-checks
           - name: release tests
             command: pnpm test:release
+          - name: docs checks
+            command: pnpm test:docs
           - name: factory tests
             command: node --test "tools/factory/**/*.test.mjs" ".claude/hooks/**/*.test.mjs"
     steps:
