@@ -14,7 +14,7 @@ Items marked **[P]** are proposals to confirm during the pilot.
 
 | Area | Decision |
 |---|---|
-| Branches | `develop` is the default branch and receives every PR. `main` mirrors production |
+| Branches | `develop` is the default branch and receives every PR. `main` mirrors production. GitHub requires a PR for both, including from admins, and blocks force pushes and deletion |
 | Releases | The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` |
 | Release unit | One whole epic, once every story has an approved spec |
 | Start | The product owner says "start factory on epic 0" |
@@ -73,7 +73,8 @@ The session stops and reports, instead of guessing, when:
 ## 5. Environment
 
 - Cloud VMs include Docker and an older Postgres. Tests use Postgres 19 in Docker.
-- A setup script installs the pinned Node and pnpm.
+- `tools/factory/cloud-setup.sh` installs the pinned Node and pnpm. Paste it into the cloud environment's setup script, and add `nodejs.org` to the allowed domains. After changing the file, paste it again.
+- A session-start hook puts that Node ahead of the VM's own Node 22. It does nothing in local sessions.
 - `.claude/settings.json` turns workflows on, because they are off by default on Pro. Cloud sessions do not read personal settings.
 - GitHub's `gh pr` commands do not work in cloud sessions. PRs are opened with Claude's built-in GitHub tools or GitHub's REST API.
 - No production secrets are ever added to the environment.
@@ -106,7 +107,7 @@ No study found shows that role specialists beat generic agents. The last row que
 
 | Risk | Response |
 |---|---|
-| GitHub does not offer branch protection for this private repository on its current plan, so nothing technically stops a push or merge to `develop`, even when CI fails | During the pilot, the product owner merges every PR and checks CI first. Upgrade to GitHub Pro or make the repository public before automatic merging |
+| GitHub requires a PR for `develop` and `main`, but does not yet require CI to pass, and an agent could still merge its own PR | During the pilot, the product owner merges every PR and checks CI first. Require the `ci` check once E0-11 has merged |
 | Pro's limits run out mid-story | One story at a time; record usage in the pilot |
 | Agents weaken tests or checks to pass | The reviewer looks for this, and the product owner reviews every such change |
 | Agents' commits carry the product owner's GitHub identity, so a required approval could lock them out | Use a required check and manual merging instead |
@@ -131,6 +132,5 @@ If workflows do not run in the cloud, the main session calls the same three agen
 
 | # | Decision | Needed before |
 |---|---|---|
-| 1 | GitHub Pro, or a public repository | Automatic merging |
-| 2 | How a stopped story notifies the product owner, beyond the session itself | Automatic chaining |
-| 3 | Whether Claude Pro is enough | After the pilot |
+| 1 | How a stopped story notifies the product owner, beyond the session itself | Automatic chaining |
+| 2 | Whether Claude Pro is enough | After the pilot |
