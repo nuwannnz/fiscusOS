@@ -131,6 +131,7 @@ test("accepts private and protected members and local variables", () =>
     "export const isEmpty = (): boolean => { const count: number = 0; return count === 0; };",
     "function local(memo: string): string { return memo; } export const flag = (): boolean => local('') === '';",
     "export class Entry { private constructor(total: bigint) { void total; } }",
+    "class Service { private post = (memo: string): void => { void memo; }; } export const service = new Service();",
   ));
 
 test("accepts members inherited from a library class", () =>
