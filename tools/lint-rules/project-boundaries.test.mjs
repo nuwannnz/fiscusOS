@@ -4,6 +4,8 @@ import {
   APPLICATION_FILE,
   CORE_FILE,
   RECEIVABLES_FILE,
+  UNKNOWN_APP_FILE,
+  UNKNOWN_PACKAGE_FILE,
   WEB_FILE,
 } from "./constants/sample-paths.mjs";
 import {
@@ -37,3 +39,8 @@ test("rejects a cycle between two modules", () =>
 
 test("accepts a one-way import between modules", () =>
   assertSampleAccepted(RECEIVABLES_FILE, 'import "@fiscus-os/ledger";'));
+
+test("rejects a source file that belongs to no project", async () => {
+  await rejects(UNKNOWN_APP_FILE, "export {};");
+  await rejects(UNKNOWN_PACKAGE_FILE, 'import "../../db/src/index";');
+});

@@ -11,3 +11,5 @@ export const RECEIVABLES_FILE =
 export const CORE_FILE = "packages/core/src/sample.ts";
 export const LOGGER_FILE = "packages/logger/src/sample.ts";
 export const WEB_FILE = "apps/web/src/sample.ts";
+export const UNKNOWN_APP_FILE = "apps/admin/src/sample.ts";
+export const UNKNOWN_PACKAGE_FILE = "packages/shared/src/sample.ts";
