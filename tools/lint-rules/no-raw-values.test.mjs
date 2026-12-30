@@ -181,6 +181,16 @@ test("rejects functions exported through an object or a namespace", () =>
     "export namespace Ledger { export namespace Entry { export const post = (memo: string): void => { void memo; }; } }",
   ));
 
+test("rejects functions exported through mapped, indexed or nullable values", () =>
+  rejects(
+    "export const handlers: Record<'post', (memo: string) => void> = { post: () => {} };",
+    "export const handlers: Record<string, (memo: Date) => string> = {};",
+    "export const handlers = [(memo: string): void => { void memo; }];",
+    "export const handlers = [(memo: string): void => { void memo; }, (date: Date, flag: boolean): void => {}];",
+    "export let post: ((memo: string) => void) | undefined;",
+    "export let service: { post(memo: string): void } | null;",
+  ));
+
 test("rejects raw type arguments of a base type", () =>
   rejects(
     "export class Rates extends Map<string, number> {}",

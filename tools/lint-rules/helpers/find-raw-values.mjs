@@ -143,17 +143,27 @@ export const findRawValues = (checker, sourceFile) => {
     walk(checker.getReturnTypeOfSignature(signature), declaration);
   };
 
-  const walkFunctionMembers = (type, seen = new Set()) => {
-    if (seen.has(type)) return;
-    seen.add(type);
-    for (const property of checker.getPropertiesOfType(type)) {
-      const declaration = property.declarations?.find(isLocal);
-      if (!declaration || isHidden(declaration)) continue;
-      const member = checker.getNonNullableType(
-        checker.getTypeOfSymbol(property),
-      );
-      if (isCallable(member)) walk(member, declaration);
-      else walkFunctionMembers(member, seen);
+  // Finds the functions an exported value holds.
+  const walkValue = (type, node, seen = new Set()) => {
+    const value = checker.getNonNullableType(type);
+    if (isCallable(value)) return walk(value, node);
+    if (seen.has(value)) return;
+    seen.add(value);
+    // Members of a union share few properties, so each is read alone.
+    if (value.isUnion()) {
+      for (const member of value.types) walkValue(member, node, seen);
+      return;
+    }
+    for (const property of checker.getPropertiesOfType(value)) {
+      const declarations = property.declarations ?? [];
+      const local = declarations.find(isLocal);
+      // Mapped type and tuple properties have no declaration.
+      if (declarations.length > 0 && !local) continue;
+      if (declarations.some(isHidden)) continue;
+      walkValue(checker.getTypeOfSymbol(property), local ?? node, seen);
+    }
+    for (const index of checker.getIndexInfosOfType(value)) {
+      walkValue(index.type, node, seen);
     }
   };
 
@@ -172,9 +182,10 @@ export const findRawValues = (checker, sourceFile) => {
       ? symbol.valueDeclaration
       : declaration;
     const type = checker.getTypeOfSymbol(symbol);
-    if (isCallable(type)) walk(type, valueDeclaration);
     // Namespace members are already walked as exports.
-    else if (!(symbol.flags & Module)) walkFunctionMembers(type);
+    if (!(symbol.flags & Module) || isCallable(type)) {
+      walkValue(type, valueDeclaration);
+    }
   };
 
   const walkExports = (moduleSymbol) => {
