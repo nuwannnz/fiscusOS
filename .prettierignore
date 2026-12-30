@@ -1,0 +1,4 @@
+*.md
+.claude/
+tools/factory/
+pnpm-lock.yaml
