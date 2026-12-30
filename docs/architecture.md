@@ -115,7 +115,7 @@ Rules, enforced by Nx tags and lint in CI:
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
 - Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`.
-- Imports are denied by default: `contracts`, `db`, `ui`, `api` and `e2e` import no workspace package until the story that creates each one allows it.
+- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`.
 - Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:

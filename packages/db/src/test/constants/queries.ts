@@ -1,8 +1,14 @@
 export const APPLIED = "SELECT hash FROM drizzle.__drizzle_migrations";
 
 export const ROLE_ATTRIBUTES = `
-  SELECT rolsuper, rolbypassrls, rolcreaterole, rolcreatedb, rolreplication
-  FROM pg_roles WHERE rolname = 'fiscus_migration'`;
+  SELECT rolname, rolsuper, rolbypassrls, rolcreaterole, rolcreatedb,
+    rolreplication
+  FROM pg_roles
+  WHERE rolname IN ('fiscus_application', 'fiscus_migration', 'fiscus_platform')
+  ORDER BY rolname`;
+
+export const DATABASE_PRIVILEGES =
+  "SELECT datacl::text FROM pg_database WHERE datname = current_database()";
 
 export const OWNERS = `
   SELECT pg_get_userbyid(datdba) AS database,
@@ -16,4 +22,4 @@ export const PUBLIC_PRIVILEGES =
   "SELECT nspacl::text FROM pg_namespace WHERE nspname = 'public'";
 
 export const PASSWORD_HASH =
-  "SELECT rolpassword FROM pg_authid WHERE rolname = 'fiscus_migration'";
+  "SELECT rolpassword FROM pg_authid WHERE rolname LIKE 'fiscus%' ORDER BY rolname";

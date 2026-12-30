@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import {
+  API_FILE,
   APPLICATION_FILE,
   CORE_FILE,
   RECEIVABLES_FILE,
@@ -18,6 +19,15 @@ test("web accepts core and rejects db and modules", async () => {
   await rejects(
     WEB_FILE,
     'import "@fiscus-os/db";',
+    'import "@fiscus-os/ledger";',
+  );
+});
+
+test("api accepts db and rejects core and modules", async () => {
+  await assertSampleAccepted(API_FILE, 'import "@fiscus-os/db";');
+  await rejects(
+    API_FILE,
+    'import "@fiscus-os/core";',
     'import "@fiscus-os/ledger";',
   );
 });

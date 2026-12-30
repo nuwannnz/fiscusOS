@@ -6,6 +6,7 @@ import { MIGRATIONS_FOLDER } from "./constants/database.js";
 import { migrateDatabase } from "./migrate-database.js";
 import { setupDatabase } from "./setup-database.js";
 import * as queries from "./test/constants/queries.js";
+import { VALID_SETTINGS } from "./test/constants/settings.js";
 import { buildDatabaseUrls } from "./test/helpers/build-database-urls.js";
 import { queryDatabase } from "./test/helpers/query-database.js";
 import { runBuiltCommand } from "./test/helpers/run-built-command.js";
@@ -31,6 +32,7 @@ describe("a migrated database", () => {
       queries.ROLE_ATTRIBUTES,
       queries.OWNERS,
       queries.PUBLIC_PRIVILEGES,
+      queries.DATABASE_PRIVILEGES,
     ]) {
       results.push(await queryDatabase(database.adminUrl, sql));
     }
@@ -58,15 +60,18 @@ describe("a migrated database", () => {
       queries.ROLE_ATTRIBUTES,
     );
 
-    expect(rows).toEqual([
-      {
-        rolsuper: false,
-        rolbypassrls: false,
-        rolcreaterole: false,
-        rolcreatedb: false,
-        rolreplication: false,
-      },
-    ]);
+    expect(rows).toEqual(
+      ["fiscus_application", "fiscus_migration", "fiscus_platform"].map(
+        (rolname) => ({
+          rolname,
+          rolsuper: false,
+          rolbypassrls: false,
+          rolcreaterole: false,
+          rolcreatedb: false,
+          rolreplication: false,
+        }),
+      ),
+    );
   });
 
   it("running setup and migrate twice changes nothing", async () => {
@@ -84,7 +89,8 @@ describe("a migrated database", () => {
     stranger.password = "stranger";
     await queryDatabase(
       database.adminUrl,
-      "CREATE ROLE stranger LOGIN PASSWORD 'stranger'",
+      `CREATE ROLE stranger LOGIN PASSWORD 'stranger';
+       GRANT CONNECT ON DATABASE fiscus_os TO stranger`,
     );
     await queryDatabase(
       database.migrationUrl,
@@ -123,6 +129,8 @@ describe("a migrated database", () => {
       const { status, output } = runBuiltCommand(file, {
         DATABASE_ADMIN_URL: admin.href,
         DATABASE_MIGRATION_URL: wrong.migrationUrl,
+        DATABASE_APPLICATION_URL: VALID_SETTINGS.DATABASE_APPLICATION_URL,
+        DATABASE_PLATFORM_URL: VALID_SETTINGS.DATABASE_PLATFORM_URL,
       });
 
       expect(status).not.toBe(0);
@@ -136,8 +144,8 @@ describe("a new server", () => {
   let server: Awaited<ReturnType<typeof startDatabase>>;
   let urls: ReturnType<typeof buildDatabaseUrls>;
 
-  const setup = (migrationUrl = urls.migrationUrl) =>
-    setupDatabase({ adminUrl: urls.serverUrl, migrationUrl });
+  const setup = (roleUrls = urls) =>
+    setupDatabase({ ...roleUrls, adminUrl: urls.serverUrl });
 
   beforeEach(async () => {
     server = await startDatabase();
@@ -198,22 +206,43 @@ describe("a new server", () => {
     const before = await state();
 
     await expect(
-      setup(buildDatabaseUrls(urls.serverUrl, "other").migrationUrl),
+      setup(buildDatabaseUrls(urls.serverUrl, "other")),
     ).rejects.toThrow(
       "fiscus_migration has more privileges than allowed: CREATEROLE, CREATEDB",
     );
     expect(await state()).toEqual(before);
   });
 
+  it("setup stops when the application role belongs to another role", async () => {
+    await setup();
+    await queryDatabase(
+      urls.serverUrl,
+      "CREATE ROLE helper; GRANT helper TO fiscus_application",
+    );
+    const state = async () => [
+      await queryDatabase(urls.adminUrl, queries.ROLE_ATTRIBUTES),
+      await queryDatabase(urls.adminUrl, queries.PASSWORD_HASH),
+      await queryDatabase(urls.adminUrl, queries.DATABASE_PRIVILEGES),
+    ];
+    const before = await state();
+
+    await expect(
+      setup(buildDatabaseUrls(urls.serverUrl, "other")),
+    ).rejects.toThrow(
+      "fiscus_application has more privileges than allowed: membership of another role",
+    );
+    expect(await state()).toEqual(before);
+  });
+
   it("setup with a new password changes the password", async () => {
     await setup();
-    const { migrationUrl } = buildDatabaseUrls(urls.serverUrl, "new secret");
+    const changed = buildDatabaseUrls(urls.serverUrl, "new secret");
 
-    await setup(migrationUrl);
+    await setup(changed);
 
-    await expect(queryDatabase(migrationUrl, "SELECT 1")).resolves.toHaveLength(
-      1,
-    );
+    await expect(
+      queryDatabase(changed.migrationUrl, "SELECT 1"),
+    ).resolves.toHaveLength(1);
     await expect(queryDatabase(urls.migrationUrl, "SELECT 1")).rejects.toThrow(
       "password authentication failed",
     );

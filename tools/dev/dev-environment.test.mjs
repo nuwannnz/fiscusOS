@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import {
+  API_STARTED_MESSAGE,
   CONFLICT_PROJECT,
   HEALTHY_MESSAGE,
   HOST_MARKER,
@@ -16,6 +17,7 @@ import {
   testEnvironment,
 } from "./helpers/compose.mjs";
 import { occupyPort } from "./helpers/find-free-port.mjs";
+import { waitFor } from "./helpers/wait-for.mjs";
 
 let env;
 let dev;
@@ -35,6 +37,13 @@ const assertMigrated = async () => {
   const { entries } = JSON.parse(await readFile(journal, "utf8"));
   const sql = "SELECT count(*) FROM drizzle.__drizzle_migrations";
   assert.equal(await query(sql, "fiscus_os"), String(entries.length));
+};
+
+const checkHealth = () => fetch(`http://127.0.0.1:${env.API_PORT}/health`);
+
+const countApiStarts = async () => {
+  const logs = await compose(env, "logs", "--no-log-prefix", "api");
+  return logs.split(API_STARTED_MESSAGE).length - 1;
 };
 
 const removeProject = (projectEnv) =>
@@ -81,7 +90,7 @@ test("starts services in order", async () => {
 });
 
 test("answers the API health check", async () => {
-  const response = await fetch(`http://127.0.0.1:${env.API_PORT}/health`);
+  const response = await checkHealth();
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: "ok" });
 });
@@ -124,6 +133,19 @@ test("keeps host dependencies out of the containers", async () => {
   }
 });
 
+test("restarts the API after a change in packages/db", async () => {
+  const source = new URL("packages/db/src/index.ts", ROOT);
+  const original = await readFile(source, "utf8");
+  const before = await countApiStarts();
+  try {
+    await writeFile(source, `${original}// Changed by the live reload test.\n`);
+    await waitFor(async () => (await countApiStarts()) > before);
+    await waitFor(async () => (await checkHealth()).ok);
+  } finally {
+    await writeFile(source, original);
+  }
+});
+
 test("keeps Postgres data after stopping and starting", async () => {
   await query("CREATE TABLE kept (word text); INSERT INTO kept VALUES ('yes')");
   await stopDev(dev.process);
@@ -133,8 +155,10 @@ test("keeps Postgres data after stopping and starting", async () => {
 });
 
 test("migrates a volume that existed before migrations", async () => {
-  await query("DROP DATABASE fiscus_os");
-  await query("DROP ROLE fiscus_migration");
+  await query("DROP DATABASE fiscus_os WITH (FORCE)");
+  await query(
+    "DROP ROLE fiscus_migration, fiscus_application, fiscus_platform",
+  );
   await stopDev(dev.process);
   await run(env, "pnpm", "dev:down");
   dev = await startDev(env);

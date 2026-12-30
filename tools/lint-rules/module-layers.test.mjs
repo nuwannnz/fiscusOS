@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { MODULE_LAYERS, RESTRICTED_SYNTAX } from "./constants/rule-ids.mjs";
 import {
+  API_FILE,
   APPLICATION_FILE,
   DOMAIN_FILE,
   ENTRY_FILE,
@@ -118,6 +119,11 @@ test("rejects inline import types and computed dynamic imports", () =>
   ));
 
 test("logger rejects core", () => rejects(LOGGER_FILE, "@fiscus-os/core"));
+
+test("api accepts db and rejects core", async () => {
+  await accepts(API_FILE, "@fiscus-os/db");
+  await rejects(API_FILE, "@fiscus-os/core");
+});
 
 test("web accepts contracts and ui and rejects logger", async () => {
   await accepts(WEB_FILE, "@fiscus-os/contracts", "@fiscus-os/ui");

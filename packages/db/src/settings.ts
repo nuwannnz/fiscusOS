@@ -1,10 +1,14 @@
 import { z } from "zod";
-import { DATABASE_NAME, MIGRATION_ROLE } from "./constants/database.js";
 import {
-  ADMIN_URL_EXPECTATION,
-  MIGRATION_URL_EXPECTATION,
-} from "./constants/settings.js";
+  APPLICATION_ROLE,
+  MIGRATION_ROLE,
+  PLATFORM_ROLE,
+} from "./constants/database.js";
+import { ADMIN_URL_EXPECTATION } from "./constants/settings.js";
 import { parsePostgresUrl } from "./helpers/parse-postgres-url.js";
+import { roleUrl } from "./helpers/role-url.js";
+
+export const applicationUrl = roleUrl(APPLICATION_ROLE);
 
 export const setupSettings = z.object({
   DATABASE_ADMIN_URL: z
@@ -12,13 +16,9 @@ export const setupSettings = z.object({
     .refine((value) => parsePostgresUrl(value) !== undefined, {
       error: ADMIN_URL_EXPECTATION,
     }),
-  DATABASE_MIGRATION_URL: z.string({ error: MIGRATION_URL_EXPECTATION }).refine(
-    (value) => {
-      const url = parsePostgresUrl(value);
-      return url?.role === MIGRATION_ROLE && url.database === DATABASE_NAME;
-    },
-    { error: MIGRATION_URL_EXPECTATION },
-  ),
+  DATABASE_MIGRATION_URL: roleUrl(MIGRATION_ROLE),
+  DATABASE_APPLICATION_URL: applicationUrl,
+  DATABASE_PLATFORM_URL: roleUrl(PLATFORM_ROLE),
 });
 
 export const migrateSettings = setupSettings.pick({

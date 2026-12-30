@@ -7,5 +7,7 @@ await runCommand("db:setup", async () => {
   await setupDatabase({
     adminUrl: settings.DATABASE_ADMIN_URL,
     migrationUrl: settings.DATABASE_MIGRATION_URL,
+    applicationUrl: settings.DATABASE_APPLICATION_URL,
+    platformUrl: settings.DATABASE_PLATFORM_URL,
   });
 });

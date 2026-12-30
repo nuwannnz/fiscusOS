@@ -7,9 +7,11 @@
     "build": "tsc --build",
     "typecheck": "tsc --build",
     "start": "node dist/main.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
+    "@fiscus-os/db": "workspace:*",
     "@nestjs/common": "12.7.6",
     "@nestjs/core": "12.7.6",
     "@nestjs/platform-express": "12.7.6",
@@ -25,7 +27,22 @@
       "type:api"
     ],
     "targets": {
+      "build": {
+        "dependsOn": [
+          "^build"
+        ]
+      },
+      "typecheck": {
+        "dependsOn": [
+          "^typecheck"
+        ]
+      },
       "test": {
+        "dependsOn": [
+          "build"
+        ]
+      },
+      "test:integration": {
         "dependsOn": [
           "build"
         ]
