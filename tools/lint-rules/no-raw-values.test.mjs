@@ -203,3 +203,19 @@ test("accepts a named tuple of concrete types", () =>
     `${IMPORT_MONEY} export type Lines = [Money, Money, ...Money[]];`,
     `${IMPORT_MONEY} type Lines = readonly [Money, Money, ...Money[]]; export class Entry { constructor(readonly lines: Lines) {} }`,
   ));
+
+test("rejects raw properties declared in another file", () =>
+  rejects(
+    `${IMPORT_MONEY} export const snapshot = (money: Money) => ({ ...money });`,
+    `${IMPORT_MONEY} export const copy = (money: Money) => { const { ...rest } = money; return rest; };`,
+    `${IMPORT_MONEY} export declare function post(amount: Pick<Money, 'minorUnits'>): void;`,
+    `${IMPORT_MONEY} export declare function post(amount: Readonly<Money>): void;`,
+    `${IMPORT_MONEY} export interface Entry { amount: Pick<Money, 'minorUnits'> }`,
+    `${IMPORT_MONEY} export interface Entry extends Pick<Money, 'minorUnits'> {}`,
+  ));
+
+test("accepts concrete properties copied by a spread or a mapped type", () =>
+  accepts(
+    `${IMPORT_MONEY} export const snapshot = (line: { amount: Money }) => ({ ...line });`,
+    `${IMPORT_MONEY} export declare function post(line: Readonly<{ amount: Money }>): void;`,
+  ));

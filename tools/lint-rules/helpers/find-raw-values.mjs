@@ -26,6 +26,11 @@ export const findRawValues = (checker, sourceFile) => {
         !findRawName(member) && checker.getPropertiesOfType(member).length > 0,
     );
 
+  const isProjectAlias = (symbol) =>
+    symbol?.declarations?.some(
+      (declaration) => !declaration.getSourceFile().isDeclarationFile,
+    );
+
   const walk = (type, node) => {
     const raw = findRawName(type);
     if (raw) {
@@ -69,7 +74,12 @@ export const findRawValues = (checker, sourceFile) => {
     const isOwn = [type.symbol, aliasSymbol].some((symbol) =>
       symbol?.declarations?.some(isLocal),
     );
-    if (!isOwn) return;
+    // An inline mapped or rest type is new here, though its members are not.
+    const { Mapped, ObjectRestType } = ts.ObjectFlags;
+    const isDerived =
+      type.objectFlags & ObjectRestType ||
+      (type.objectFlags & Mapped && !isProjectAlias(aliasSymbol));
+    if (!isOwn && !isDerived) return;
     // A recursive generic alias expands forever.
     if (openAliases.has(aliasSymbol)) return;
     if (aliasSymbol) openAliases.add(aliasSymbol);
@@ -82,8 +92,11 @@ export const findRawValues = (checker, sourceFile) => {
     if (type.isClassOrInterface()) {
       for (const base of checker.getBaseTypes(type)) walk(base, node);
     }
+    // Spreads, rests and mapped types copy members that other files declare.
+    const isCopy =
+      !type.isClassOrInterface() && type.getConstructSignatures().length === 0;
     for (const property of checker.getPropertiesOfType(type)) {
-      walkProperty(property, node);
+      walkProperty(property, node, isCopy);
     }
     for (const signature of [
       ...type.getCallSignatures(),
@@ -92,17 +105,18 @@ export const findRawValues = (checker, sourceFile) => {
       walkSignature(signature);
     }
     for (const index of checker.getIndexInfosOfType(type)) {
-      if (index.declaration && !isLocal(index.declaration)) continue;
-      walk(index.keyType, index.declaration ?? node);
-      walk(index.type, index.declaration ?? node);
+      const local = isLocal(index.declaration) ? index.declaration : undefined;
+      if (index.declaration && !local && !isCopy) continue;
+      walk(index.keyType, local ?? node);
+      walk(index.type, local ?? node);
     }
   };
 
-  const walkProperty = (property, node) => {
+  const walkProperty = (property, node, isCopy) => {
     const declarations = property.declarations ?? [];
     const local = declarations.filter(isLocal);
     // Mapped type properties have no declaration, unlike inherited ones.
-    if (declarations.length > 0 && local.length === 0) return;
+    if (declarations.length > 0 && local.length === 0 && !isCopy) return;
     if (declarations.some(isHidden)) return;
     const readable = local.find(
       (declaration) => !ts.isSetAccessorDeclaration(declaration),
