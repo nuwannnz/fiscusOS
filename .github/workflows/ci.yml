@@ -3,6 +3,8 @@ name: CI
 on:
   pull_request:
     branches: [develop]
+    # `edited` reruns the title check after a title change.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [develop]
 
@@ -39,6 +41,8 @@ jobs:
           - name: browser tests
             command: pnpm e2e
             browser: true
+          - name: PR check tests
+            command: pnpm test:pr-checks
           - name: factory tests
             command: node --test "tools/factory/**/*.test.mjs" ".claude/hooks/**/*.test.mjs"
     steps:
@@ -60,10 +64,38 @@ jobs:
           name: playwright-traces
           path: apps/e2e/dist/test-results
 
+  # Pushes have no PR, so the check steps are skipped and the job succeeds.
+  pull-request:
+    name: PR checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Size
+        if: github.event_name == 'pull_request'
+        run: node tools/pr-checks/check-size.mjs "$BASE" "$HEAD"
+      - name: Conventional Commits
+        if: github.event_name == 'pull_request'
+        run: node tools/pr-checks/check-messages.mjs "$BASE" "$HEAD"
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+
   # Every other job must be listed in needs.
   ci:
     if: always()
-    needs: [check]
+    needs: [check, pull-request]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
