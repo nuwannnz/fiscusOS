@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ROOT, VALID_EXAMPLE } from "./constants/pr-checks.mjs";
+import {
+  INVALID_MESSAGES,
+  ROOT,
+  VALID_EXAMPLE,
+} from "./constants/pr-checks.mjs";
 import { createRepository } from "./helpers/create-repository.mjs";
 
 const script = join(ROOT, "tools/pr-checks/check-messages.mjs");
-const invalidMessages = ["add sign-in", "feature: add sign-in", "feat: "];
 
 const check = async (context, { title = VALID_EXAMPLE, commits = [] } = {}) => {
   const repository = await createRepository(context);
@@ -36,13 +39,13 @@ test("accepts valid titles and commits", async (context) => {
 });
 
 test("rejects an invalid title and shows a valid example", async (context) => {
-  for (const title of invalidMessages) {
+  for (const title of INVALID_MESSAGES) {
     assertRejected(await check(context, { title }));
   }
 });
 
 test("rejects an invalid commit when the title is valid", async (context) => {
-  for (const message of invalidMessages) {
+  for (const message of INVALID_MESSAGES) {
     assertRejected(await check(context, { commits: [message] }));
   }
   assertRejected(
