@@ -2,3 +2,4 @@
 .claude/
 tools/factory/
 pnpm-lock.yaml
+packages/db/migrations/meta/
