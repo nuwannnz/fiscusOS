@@ -1,30 +1,14 @@
-import assert from "node:assert/strict";
 import { test } from "node:test";
+import { CONSTANTS_IN_FOLDER } from "./constants/rule-ids.mjs";
 import { ORDINARY_FILE } from "./constants/sample-files.mjs";
-import { findViolations } from "./helpers/find-violations.mjs";
-
-const assertRejected = async (filePath, ...samples) => {
-  for (const code of samples) {
-    assert.deepEqual(
-      await findViolations(code, filePath),
-      ["fiscus-os/constants-in-folder"],
-      `${filePath}: ${code}`,
-    );
-  }
-};
-
-const assertAccepted = async (filePath, ...samples) => {
-  for (const code of samples) {
-    assert.deepEqual(
-      await findViolations(code, filePath),
-      [],
-      `${filePath}: ${code}`,
-    );
-  }
-};
+import {
+  assertAccepted,
+  assertRejected,
+} from "./helpers/assert-violations.mjs";
 
 test("rejects a module-level literal constant in an ordinary file", () =>
   assertRejected(
+    CONSTANTS_IN_FOLDER,
     ORDINARY_FILE,
     'const name = "ledger";',
     "export const limit = 5;",
@@ -35,6 +19,7 @@ test("rejects a module-level literal constant in an ordinary file", () =>
 
 test("rejects arrays and objects of literals, including as const", () =>
   assertRejected(
+    CONSTANTS_IN_FOLDER,
     ORDINARY_FILE,
     "const sizes = [1, 2];",
     'export const codes = ["GBP"] as const;',
@@ -69,6 +54,14 @@ test("exempts tool configuration files and workflow scripts", async () => {
 });
 
 test("still checks other files in .claude and tools", async () => {
-  await assertRejected(".claude/hooks/sample.mjs", "const limit = 5;");
-  await assertRejected("tools/factory/sample.mjs", "const limit = 5;");
+  await assertRejected(
+    CONSTANTS_IN_FOLDER,
+    ".claude/hooks/sample.mjs",
+    "const limit = 5;",
+  );
+  await assertRejected(
+    CONSTANTS_IN_FOLDER,
+    "tools/factory/sample.mjs",
+    "const limit = 5;",
+  );
 });
