@@ -1,3 +1,4 @@
+import { MIGRATE_SERVICE } from "../constants/environment.js";
 import { runCompose } from "./run-compose.js";
 
 export function startCompose(compose = runCompose): () => void {
@@ -5,7 +6,10 @@ export function startCompose(compose = runCompose): () => void {
     compose(...args).match(/\S+/g) ?? [];
   const services = list("config", "--services");
   const running = list("ps", "--services", "--status", "running");
-  const missing = services.filter((service) => !running.includes(service));
+  // migrate exits once done, and the API starts only after it.
+  const isRunning = (service: string) =>
+    running.includes(service === MIGRATE_SERVICE ? "api" : service);
+  const missing = services.filter((service) => !isRunning(service));
 
   if (missing.length === 0) {
     // Waits for services that are still starting, and changes nothing.

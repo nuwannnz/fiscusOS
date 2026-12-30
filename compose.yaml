@@ -25,6 +25,21 @@ services:
       # TCP, so that the temporary initialisation server is not healthy.
       test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
 
+  migrate:
+    <<: *app
+    working_dir: /workspace/packages/db
+    environment:
+      # Fixed, local-only values, as above.
+      DATABASE_ADMIN_URL: postgres://postgres:local-only@postgres:5432/postgres
+      DATABASE_MIGRATION_URL: postgres://fiscus_migration:local-only@postgres:5432/fiscus_os
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - tsc --build && node dist/setup.js && node dist/migrate.js
+
   api:
     <<: *app
     working_dir: /workspace/apps/api
@@ -35,6 +50,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     command:
       - sh
       - -c

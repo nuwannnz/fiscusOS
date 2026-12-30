@@ -6,3 +6,5 @@ export const WORKSPACE_ROOT = fileURLToPath(
 
 export const INSTALL_COMMAND =
   "pnpm --filter @fiscus-os/e2e exec playwright install chromium";
+
+export const MIGRATE_SERVICE = "migrate";
