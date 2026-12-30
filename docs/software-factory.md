@@ -8,21 +8,19 @@
 
 The factory turns an approved epic into pull requests. Each story is built by agents in its own cloud VM. People decide what to build and what to merge.
 
-Items marked **[P]** are proposals to confirm during the pilot.
-
 ## 1. Decisions
 
 | Area | Decision |
 |---|---|
 | Branches | `develop` is the default branch and receives every PR. `main` mirrors production. GitHub requires a PR for both, including from admins, and blocks force pushes and deletion |
-| Releases | The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` |
+| Releases | `pnpm release:prepare` creates the release branch, which reaches `develop` through a PR. The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` with `pnpm release:tag` |
 | Planning | GitHub holds the plan: milestones are epics, issues are stories, and a project board shows progress |
 | Release unit | One whole milestone, once every story in it is approved |
 | Start | The product owner adds `factory: go` to a story in the milestone. Each merge then starts the next story |
 | Isolation | One Claude Code cloud session, and so one VM, per story, started through a Claude routine. A story can also run locally, in its own git worktree |
 | Models | Opus plans and reviews. Sonnet writes code. Haiku makes mechanical edits only |
 | Review | A fresh agent that did not write the code |
-| Merging | The product owner merges until CI is required. Then Epic 0 PRs merge by themselves, except changes to the factory. From Epic 1, only low-risk PRs will, decided by file path |
+| Merging | The product owner merges until CI is required. Then story PRs in every epic merge by themselves, except changes to the factory |
 | Plan | Claude Pro, so one story at a time |
 
 ## 2. Planning on GitHub
@@ -61,7 +59,7 @@ When `ci` finishes on a story's PR, `tools/factory/merge.mjs` decides whether to
 It squash merges the PR if all of these are true. Otherwise it comments with the reason and adds `factory: your review`.
 
 - `ci` passed on the latest commit.
-- The PR closes an approved Epic 0 story that is not stopped, from that story's own branch.
+- The PR closes an approved story that is not stopped, from that story's own branch.
 - It does not change the factory: `.claude/`, `tools/factory/` or its workflows.
 - GitHub accepts the merge. It may refuse PRs that change workflow files such as `ci.yml`, because the Action's token cannot edit those.
 
@@ -139,6 +137,7 @@ The session stops and reports, instead of guessing, when:
 - Cloud VMs include Docker and an older Postgres. Tests use Postgres 19 in Docker.
 - `tools/factory/cloud-setup.sh` installs the pinned Node and pnpm. Paste it into the cloud environment's setup script, and add `nodejs.org` to the allowed domains. After changing the file, paste it again.
 - A session-start hook puts that Node ahead of the VM's own Node 22. It does nothing in local sessions.
+- `pnpm e2e` needs `cdn.playwright.dev` in the allowed domains to install its browser.
 - Another session-start hook starts the Docker daemon in cloud sessions, unless one already responds. It never touches Docker on your machine. The daemon's log is `/tmp/factory-dockerd.log`.
 - Cloud traffic goes through a proxy that build containers do not trust, so `docker build` would fail with `SELF_SIGNED_CERT_IN_CHAIN`. The daemon therefore runs build steps through a copy of `tools/factory/runc-with-proxy-ca.sh` kept in `/tmp`, so that switching branches cannot remove it. It mounts the proxy's certificates into each step only. Nothing is left in the image, Dockerfiles need no change and TLS verification stays on. A daemon started any other way does not have this.
 - `.claude/settings.json` turns workflows on, because they are off by default on Pro. Cloud sessions do not read personal settings.
@@ -158,18 +157,7 @@ The session stops and reports, instead of guessing, when:
 
 The token can only start this routine. The Action sends it an issue number and nothing else.
 
-## 6. After the pilot **[P]**
-
-- **Automatic merging from Epic 1.** The merge script also classifies the changed paths. Unknown paths count as high risk. Until that is built, every PR outside Epic 0 waits for the product owner.
-
-These always wait for the product owner:
-
-- `packages/db`, `packages/core`, `packages/logger`, and the `identity`, `ledger` and `audit` modules
-- migrations, dependencies, CI, lint and boundary rules
-- `.claude/`, `.github/`, `tools/factory/`, `docs/`, `AGENTS.md` and `CLAUDE.md`
-- changes to existing tests
-
-## 7. Evidence
+## 6. Evidence
 
 | Finding | Source | Strength |
 |---|---|---|
@@ -181,21 +169,21 @@ These always wait for the product owner:
 
 No study found shows that role specialists beat generic agents. The last row questions the Opus and Sonnet split for small stories, so the pilot should compare it with Opus alone on one story.
 
-## 8. Risks
+## 7. Risks
 
 | Risk | Response |
 |---|---|
 | GitHub requires a PR for `develop` and `main`, but does not yet require CI to pass, and an agent could still merge its own PR | Until E0-11, the product owner merges every PR. Then `ci` becomes a required check |
-| Epic 0 stories add checks to CI, so an agent could weaken one and still pass | The reviewer agent looks for this. Epic 0 has no customer data or accounting code, and every merge can be reverted |
+| Stories can change CI, tests, migrations and accounting code, and merge without a person reading them | The reviewer agent looks for weakened checks and broken guarantees. Nothing reaches `main` until the product owner merges the release PR, and every merge to `develop` can be reverted. Convert a PR to a draft to hold it |
 | Pro's limits run out mid-story | One story at a time; record usage in the pilot |
-| Agents weaken tests or checks to pass | The reviewer looks for this, and CI runs the checks independently. The product owner reviews such changes from Epic 1 |
+| Agents weaken tests or checks to pass | The reviewer looks for this, and CI runs the checks independently |
 | Agents' commits carry the product owner's GitHub identity, so a required approval could lock them out | Use a required check and manual merging instead |
 | Agents act on GitHub as the product owner, so an agent could add `approved` or `factory: go` | Their instructions forbid it, and GitHub's issue history shows every label change |
 | The repository is public, so anyone can open issues and comment | The factory builds only issues the owner wrote and approved, and does not take instructions from comments |
 | Routines and issue statuses are previews and may change | If routines change, stories can still be built locally. The board does not affect building |
 | Merges made with GitHub's default Actions token do not trigger other workflows, so `ci` does not run on `develop` after an automatic merge | The merge script starts the next story itself. Only one story is built at a time, so its PR was already tested against the latest `develop`, unless something else was merged meanwhile |
 
-## 9. Pilot
+## 8. Pilot
 
 Epic 0, starting with E0-1, E0-2, E0-3 and E0-11. CI comes early because it is the factory's main gate. Review the results before continuing.
 
@@ -210,7 +198,7 @@ Epic 0, starting with E0-1, E0-2, E0-3 and E0-11. CI comes early because it is t
 
 If workflows do not run in the cloud, the main session calls the same three agents in order.
 
-## 10. Open decisions
+## 9. Open decisions
 
 | # | Decision | Needed before |
 |---|---|---|

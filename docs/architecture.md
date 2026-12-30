@@ -57,12 +57,12 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | fast-check | 5.0.1 |
 | Testcontainers | 12.2.4 |
 | ESLint / typescript-eslint | 10.17.0 / 8.79.0 |
+| commitlint | 21.3.0 |
 
 - **TypeScript stays on 6** until Nx and typescript-eslint support 7. Both are needed to enforce module boundaries.
 - **Drizzle stays on the stable 0.45 line** while 1.0 is a release candidate. Move to 1.0 once it is stable, before any real customer data.
 - **PostgreSQL 19** was not confirmed as generally available on Amazon RDS. Check before choosing production hosting.
 - **NestJS validates Zod schemas and generates OpenAPI from them natively**, so `nestjs-zod` is not needed.
-- **Still to verify during scaffolding:** Playwright and Drizzle Kit migrations.
 
 ## 2. Repository layout
 
@@ -330,7 +330,7 @@ TDD is the default: write a failing test first.
 
 ### Local
 
-Docker Compose runs Postgres, the API and the web app, with live reload. No cloud account is needed. Playwright runs against the same Compose setup.
+Docker Compose runs Postgres, the API and the web app, with live reload. It sets up and migrates the database before the API starts. No cloud account is needed. Playwright runs against the same Compose setup.
 
 ### Hosted development
 
@@ -346,7 +346,7 @@ Real books require managed Postgres with point-in-time recovery, encryption, and
 
 ### Migrations
 
-Reviewed SQL migrations run as a separate step with the migration role, never from the application role. CI tests upgrades from the previous release (AI-13). Migrations never rewrite posted entries.
+Reviewed SQL migrations run as a separate step with the migration role, never from the application role. A setup step, using an administrator connection, creates the database and makes the migration role its owner. All pending migrations run in one transaction under an advisory lock, and there is no undo. CI tests upgrades from the previous release (AI-13). Migrations never rewrite posted entries.
 
 ## 12. Open decisions
 

@@ -1,0 +1,21 @@
+{
+  "name": "@fiscus-os/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --build",
+    "test": "vitest run src/helpers"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12"
+  },
+  "nx": {
+    "tags": [
+      "type:e2e"
+    ]
+  }
+}

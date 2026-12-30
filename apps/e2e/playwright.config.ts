@@ -1,0 +1,19 @@
+import { defineConfig, devices } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "src",
+  testMatch: "**/*.spec.ts",
+  outputDir: "dist/test-results",
+  globalSetup: "./src/global-setup.ts",
+  reporter: "list",
+  forbidOnly: true,
+  // A test that passes only on a retry must fail the run.
+  retries: 0,
+  failOnFlakyTests: true,
+  // Global setup sets the address.
+  use: { baseURL: process.env.WEB_ADDRESS, trace: "retain-on-failure" },
+  projects: [
+    { name: "desktop", use: devices["Desktop Chrome"] },
+    { name: "phone", use: devices["Pixel 7"] },
+  ],
+});
