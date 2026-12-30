@@ -9,6 +9,7 @@
     "typecheck": {
       "cache": true,
       "inputs": ["default", "^default"]
-    }
+    },
+    "test": { "cache": false }
   }
 }
