@@ -3,6 +3,7 @@ export const LABELS = {
   go: 'factory: go',
   building: 'factory: building',
   stopped: 'factory: stopped',
+  review: 'factory: your review',
 };
 export const IN_PROGRESS = 'In progress';
 export const NO_QUESTIONS = 'None.';

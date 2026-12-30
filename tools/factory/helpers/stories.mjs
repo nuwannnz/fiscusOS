@@ -1,7 +1,7 @@
 import { LABELS } from '../constants/factory.mjs';
 import { owner, read, readAll } from './github.mjs';
 
-const isOwner = (user) => user?.login.toLowerCase() === owner.toLowerCase();
+export const isOwner = (user) => user?.login.toLowerCase() === owner.toLowerCase();
 const hasLabel = (issue, name) => issue.labels.some((label) => label.name === name);
 
 const readOwnerLabels = (issue) => {
@@ -16,6 +16,7 @@ const toStory = (issue) => {
     number: issue.number,
     title: issue.title,
     body: issue.body,
+    milestone: issue.milestone?.number,
     isOpen: issue.state === 'open',
     isByOwner: isOwner(issue.user),
     isApproved: hasOwnerLabel(LABELS.approved),

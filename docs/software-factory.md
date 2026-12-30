@@ -22,7 +22,7 @@ Items marked **[P]** are proposals to confirm during the pilot.
 | Isolation | One Claude Code cloud session, and so one VM, per story, started through a Claude routine. A story can also run locally, in its own git worktree |
 | Models | Opus plans and reviews. Sonnet writes code. Haiku makes mechanical edits only |
 | Review | A fresh agent that did not write the code |
-| Merging | The product owner merges everything during the pilot. Later, low-risk PRs merge automatically, decided by file path |
+| Merging | The product owner merges until CI is required. Then Epic 0 PRs merge by themselves, except changes to the factory. From Epic 1, only low-risk PRs will, decided by file path |
 | Plan | Claude Pro, so one story at a time |
 
 ## 2. Planning on GitHub
@@ -36,6 +36,7 @@ Items marked **[P]** are proposals to confirm during the pilot.
 | `factory: go` | Build this milestone. Add it to any one story |
 | `factory: building` | A session is working on the story, or its PR waits to be merged |
 | `factory: stopped` | The story needs a decision |
+| `factory: your review` | On a PR: it waits for the product owner to merge it |
 
 The project board shows the same issues by status. A story moves to In progress when its session starts, In review when its PR opens, and Done when the PR is merged.
 
@@ -45,13 +46,30 @@ The project board shows the same issues by status. A story moves to In progress 
 2. A GitHub Action checks the milestone. If anything is missing, it comments with the gaps, removes `factory: go` and starts nothing.
 3. It starts one cloud session, for the first story with no open blockers, and comments with the link.
 4. The session builds the story and opens a PR to `develop`, or stops and comments with what blocked it.
-5. The product owner merges the PR. That closes the issue, and the Action starts the next story.
+5. The PR is merged, by the product owner or [automatically](#automatic-merging). That closes the issue, and the Action starts the next story.
 
 **After a stop,** put the decision in the story's text, because sessions do not act on comments. Approve it again, then remove `factory: stopped` to retry. The new session continues from the pushed branch.
 
 **If a session dies without saying so,** for example at a usage limit, the story keeps `factory: building`. Add `factory: stopped`, remove `factory: building`, then remove `factory: stopped`.
 
 **To pause,** remove `factory: go`. The current story finishes and nothing new starts.
+
+### Automatic merging
+
+When `ci` finishes on a story's PR, `tools/factory/merge.mjs` decides whether to merge it. No model is involved. **It does nothing until `ci` is a required check on `develop`**, which happens after E0-11.
+
+It squash merges the PR if all of these are true. Otherwise it comments with the reason and adds `factory: your review`.
+
+- `ci` passed on the latest commit.
+- The PR closes an approved Epic 0 story that is not stopped, from that story's own branch.
+- It does not change the factory: `.claude/`, `tools/factory/` or its workflows.
+- GitHub accepts the merge. It may refuse PRs that change workflow files such as `ci.yml`, because the Action's token cannot edit those.
+
+The session opens a PR only when the reviewer has no findings left.
+
+**To hold one PR,** convert it to a draft before `ci` finishes, then merge it yourself. **To turn this off,** disable the Factory merge workflow on GitHub's Actions page.
+
+If a PR merges but the next story does not start, run the Factory workflow from the Actions page with the milestone's number.
 
 ## 3. Specs
 
@@ -124,7 +142,7 @@ The token can only start this routine. The Action sends it an issue number and n
 
 ## 6. After the pilot **[P]**
 
-- **Automatic merging.** A required check classifies the changed paths. Unknown paths count as high risk.
+- **Automatic merging from Epic 1.** The merge script also classifies the changed paths. Unknown paths count as high risk. Until that is built, every PR outside Epic 0 waits for the product owner.
 
 These always wait for the product owner:
 
@@ -149,14 +167,15 @@ No study found shows that role specialists beat generic agents. The last row que
 
 | Risk | Response |
 |---|---|
-| GitHub requires a PR for `develop` and `main`, but does not yet require CI to pass, and an agent could still merge its own PR | During the pilot, the product owner merges every PR and checks CI first. Require the `ci` check once E0-11 has merged |
+| GitHub requires a PR for `develop` and `main`, but does not yet require CI to pass, and an agent could still merge its own PR | Until E0-11, the product owner merges every PR. Then `ci` becomes a required check |
+| Epic 0 stories add checks to CI, so an agent could weaken one and still pass | The reviewer agent looks for this. Epic 0 has no customer data or accounting code, and every merge can be reverted |
 | Pro's limits run out mid-story | One story at a time; record usage in the pilot |
-| Agents weaken tests or checks to pass | The reviewer looks for this, and the product owner reviews every such change |
+| Agents weaken tests or checks to pass | The reviewer looks for this, and CI runs the checks independently. The product owner reviews such changes from Epic 1 |
 | Agents' commits carry the product owner's GitHub identity, so a required approval could lock them out | Use a required check and manual merging instead |
-| Agents act on GitHub as the product owner, so an agent could add `approved` or `factory: go` | Their instructions forbid it, and GitHub's issue history shows every label change. The product owner reviews every PR |
+| Agents act on GitHub as the product owner, so an agent could add `approved` or `factory: go` | Their instructions forbid it, and GitHub's issue history shows every label change |
 | The repository is public, so anyone can open issues and comment | The factory builds only issues the owner wrote and approved, and does not take instructions from comments |
 | Routines and issue statuses are previews and may change | If routines change, stories can still be built locally. The board does not affect building |
-| Merges made with GitHub's default Actions token do not trigger other workflows | Automatic merging needs an app token |
+| Merges made with GitHub's default Actions token do not trigger other workflows, so `ci` does not run on `develop` after an automatic merge | The merge script starts the next story itself. Only one story is built at a time, so its PR was already tested against the latest `develop`, unless something else was merged meanwhile |
 
 ## 9. Pilot
 
