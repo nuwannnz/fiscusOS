@@ -1,6 +1,4 @@
-const isChecked = ({ type, node }) =>
-  ["Variable", "Parameter", "CatchClause"].includes(type) ||
-  ["TSTypeParameter", "TSMappedType"].includes(node.type);
+import { isChecked } from "./helpers/is-checked.mjs";
 
 export default {
   meta: {
