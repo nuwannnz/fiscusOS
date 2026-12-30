@@ -62,7 +62,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 - **Drizzle stays on the stable 0.45 line** while 1.0 is a release candidate. Move to 1.0 once it is stable, before any real customer data.
 - **PostgreSQL 19** was not confirmed as generally available on Amazon RDS. Check before choosing production hosting.
 - **NestJS validates Zod schemas and generates OpenAPI from them natively**, so `nestjs-zod` is not needed.
-- **Still to verify during scaffolding:** Playwright, Testcontainers, Drizzle Kit migrations and the Nx boundary rules.
+- **Still to verify during scaffolding:** Playwright, Testcontainers and Drizzle Kit migrations.
 
 ## 2. Repository layout
 
@@ -114,6 +114,9 @@ Rules, enforced by Nx tags and lint in CI:
 - A module uses another only through its public interface, never its tables or internals.
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
+- Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`.
+- Imports are denied by default: `contracts`, `db`, `ui`, `api` and `e2e` import no workspace package until the story that creates each one allows it.
+- Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:
 
