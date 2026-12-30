@@ -169,3 +169,13 @@ test("rejects a function that shares its name with an exported type", () =>
     "export interface Post { ok: boolean } export function Post(memo: string): void { void memo; }",
     "type Id = string & { readonly brand: 'Id' }; export type PostId = Id; export const PostId = (memo: string): boolean => memo === '';",
   ));
+
+test("rejects functions exported through an object or a namespace", () =>
+  rejects(
+    "export const service = { post(memo: string): void { void memo; } };",
+    "export const handlers = { post: (total: number): boolean => total > 0 };",
+    "export const handlers = { ledger: { post: (total: number): boolean => total > 0 } };",
+    "export default { post(memo: string): void { void memo; } };",
+    "export namespace Ledger { export function post(memo: string): void { void memo; } }",
+    "export namespace Ledger { export namespace Entry { export const post = (memo: string): void => { void memo; }; } }",
+  ));

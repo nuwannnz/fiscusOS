@@ -115,14 +115,29 @@ export const findRawValues = (checker, sourceFile) => {
     walk(checker.getReturnTypeOfSignature(signature), declaration);
   };
 
+  const walkFunctionMembers = (type, seen = new Set()) => {
+    if (seen.has(type)) return;
+    seen.add(type);
+    for (const property of checker.getPropertiesOfType(type)) {
+      const declaration = property.declarations?.find(isLocal);
+      if (!declaration || isHidden(declaration)) continue;
+      const member = checker.getNonNullableType(
+        checker.getTypeOfSymbol(property),
+      );
+      if (isCallable(member)) walk(member, declaration);
+      else walkFunctionMembers(member, seen);
+    }
+  };
+
   const walkExport = (symbol) => {
     const declaration = symbol.declarations?.find(isLocal);
     // Re-exports are checked in the file that declares them.
     if (!declaration) return;
-    const { Class, Interface, TypeAlias, Value } = ts.SymbolFlags;
+    const { Class, Interface, TypeAlias, Module, Value } = ts.SymbolFlags;
     if (symbol.flags & (Class | Interface | TypeAlias)) {
       walk(checker.getDeclaredTypeOfSymbol(symbol), declaration);
     }
+    if (symbol.flags & Module) walkExports(symbol);
     // A function may share its name with a type.
     if (!(symbol.flags & Value)) return;
     const valueDeclaration = isLocal(symbol.valueDeclaration)
@@ -130,16 +145,21 @@ export const findRawValues = (checker, sourceFile) => {
       : declaration;
     const type = checker.getTypeOfSymbol(symbol);
     if (isCallable(type)) walk(type, valueDeclaration);
+    // Namespace members are already walked as exports.
+    else if (!(symbol.flags & Module)) walkFunctionMembers(type);
+  };
+
+  const walkExports = (moduleSymbol) => {
+    for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
+      walkExport(
+        symbol.flags & ts.SymbolFlags.Alias
+          ? checker.getAliasedSymbol(symbol)
+          : symbol,
+      );
+    }
   };
 
   const moduleSymbol = checker.getSymbolAtLocation(sourceFile);
-  if (!moduleSymbol) return found;
-  for (const symbol of checker.getExportsOfModule(moduleSymbol)) {
-    walkExport(
-      symbol.flags & ts.SymbolFlags.Alias
-        ? checker.getAliasedSymbol(symbol)
-        : symbol,
-    );
-  }
+  if (moduleSymbol) walkExports(moduleSymbol);
   return found;
 };
