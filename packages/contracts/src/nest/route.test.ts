@@ -26,6 +26,7 @@ const withInputs = defineRoute({
 
 type WithInputs = RouteMethod<typeof withInputs>;
 type ParameterValues = { id: number };
+type BodyValues = { name: string };
 type QueryValues = { page: number };
 
 describe("a described method", () => {
@@ -78,7 +79,11 @@ describe("a described method", () => {
 describe("the inputs of a described method", () => {
   it("accepts a method that uses all, some or none of them", () => {
     expectTypeOf<
-      (inputs: { parameters: ParameterValues; query: QueryValues }) => undefined
+      (inputs: {
+        parameters: ParameterValues;
+        query: QueryValues;
+        body: BodyValues;
+      }) => undefined
     >().toExtend<WithInputs>();
     expectTypeOf<
       (inputs: { query: QueryValues }) => undefined
@@ -91,8 +96,14 @@ describe("the inputs of a described method", () => {
       (inputs: { query: { page: string } }) => undefined
     >().not.toExtend<WithInputs>();
     expectTypeOf<
-      (inputs: { body: { name: string } }) => undefined
+      (inputs: { body: { name: number } }) => undefined
     >().not.toExtend<WithInputs>();
+    expectTypeOf<
+      (inputs: { headers: object }) => undefined
+    >().not.toExtend<WithInputs>();
+    expectTypeOf<
+      (inputs: { body: BodyValues }) => { name: string }
+    >().not.toExtend<Described>();
     expectTypeOf<
       (inputs: { query: QueryValues }) => { name: string }
     >().not.toExtend<Described>();
@@ -153,11 +164,12 @@ describe("the recorded inputs of a route", () => {
       .map(([name, input]) => ({ name, ...input }));
   };
 
-  it("records the parameter and query schemas with NestJS's decorators", () => {
+  it("records the request schemas with NestJS's own decorators", () => {
     // NestJS names each by its own number for the part, then the position.
     expect(record(withInputs)).toMatchObject([
       { name: `${RouteParamtypes.PARAM}:1`, schema: withInputs.parameters },
       { name: `${RouteParamtypes.QUERY}:2`, schema: withInputs.query },
+      { name: `${RouteParamtypes.BODY}:3`, schema: withInputs.body },
     ]);
     expect(record(described)).toStrictEqual([]);
   });
@@ -165,7 +177,7 @@ describe("the recorded inputs of a route", () => {
   it("drops the values that those decorators read", () => {
     const pipes = record(withInputs).flatMap((input) => input.pipes);
 
-    expect(pipes).toHaveLength(2);
+    expect(pipes).toHaveLength(3);
     for (const pipe of pipes) {
       expect(pipe.transform("unchecked", { type: "query" })).toBeUndefined();
     }
