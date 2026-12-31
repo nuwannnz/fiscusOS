@@ -54,6 +54,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | React | 19.3.1 |
 | React Aria Components | 1.23.0 |
 | Tailwind | 4.3.5 |
+| Testing Library (React) / jsdom / axe-core | 16.3.3 / 31.3.0 / 4.14.1 |
 | Vite / Vitest | 8.4.6 / 5.1.2 |
 | Playwright | 1.66.1 |
 | fast-check | 5.0.1 |
@@ -270,7 +271,8 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - The API document is public, at `GET /v1/openapi.json`, and lists every described route. A schema that refers to itself must have a name, given with `.meta({ id })`, or two of them could overwrite each other in the document.
 - Every other failure has the same format. An unexpected one returns `internal_error`, which reveals nothing about its cause, and a response that fails after it has started is cut off. NestJS answers a file that fails by itself, so the first route that sends a file must handle that.
 - The API makes a random ID for every request and returns it in the `X-Request-Id` header. An ID sent by the caller is ignored.
-- The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library.
+- The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library. See [design-system.md](design-system.md).
+- The design has a light and a dark theme that share the same token names. Tables have clear lines between cells, cards have soft edges, and table rows are compact (32px) by default.
 
 ### Sessions and request security
 
