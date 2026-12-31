@@ -1,5 +1,5 @@
 export const SAMPLE = {
   name: "Sample",
   owner: { name: "Owner" },
-  tags: ["first", "second"],
+  tags: [{ name: "first" }, { name: "second" }],
 };
