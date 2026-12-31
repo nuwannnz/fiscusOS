@@ -43,6 +43,17 @@ const assertMigrated = async () => {
 
 const checkHealth = () => fetch(`http://127.0.0.1:${env.API_PORT}/health`);
 
+// The first sync of files restarts Vite, which refuses requests for a moment.
+const readWeb = async (path) => {
+  let text;
+  await waitFor(async () => {
+    const response = await fetch(`http://127.0.0.1:${env.WEB_PORT}${path}`);
+    text = await response.text();
+    return response.ok;
+  });
+  return text;
+};
+
 const countApiStarts = async () => {
   const logs = await compose(env, "logs", "--no-log-prefix", "api");
   return logs.split(API_STARTED_MESSAGE).length - 1;
@@ -106,16 +117,13 @@ test("answers the API health check", async () => {
 });
 
 test("serves the web page", async () => {
-  const origin = `http://127.0.0.1:${env.WEB_PORT}`;
-  const page = await (await fetch(`${origin}/`)).text();
-  assert.match(page, /<div id="root">/);
-  assert.equal((await fetch(`${origin}/src/main.tsx`)).status, 200);
+  assert.match(await readWeb("/"), /<div id="root">/);
+  assert.match(await readWeb("/src/main.tsx"), /createRoot/);
 });
 
 test("the web page's address also answers for the API", async () => {
-  const address = `http://127.0.0.1:${env.WEB_PORT}/v1/status`;
-  const response = await fetch(address);
-  assert.deepEqual(await response.json(), { database: "available" });
+  const status = JSON.parse(await readWeb("/v1/status"));
+  assert.deepEqual(status, { database: "available" });
 });
 
 test("runs Postgres 19", async () => {
