@@ -47,6 +47,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | NestJS | 12.7.6 |
 | `@nestjs/swagger`, which NestJS needs to generate OpenAPI | 12.2.0 |
 | Zod | 4.6.7 |
+| Pino, hidden inside `logger` | 10.4.0 |
 | PostgreSQL | 19 |
 | Drizzle ORM / Drizzle Kit | 0.45.4 / 0.31.11 |
 | `pg` driver | 8.23.1 |
@@ -327,12 +328,14 @@ Binding sessions to a device is not in the first release.
 `logger` is a self-contained package with its own small interface. The logging library is hidden inside it, so it can be replaced without changing callers. `core` and `domain` code never logs.
 
 - Logs are structured JSON written to standard output, so any host can collect them.
+- Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
 - **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
 - **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.
-- **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, names and financial amounts.
-- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON.
-- **Errors are cleaned.** Database errors can include row values and query parameters, so only safe fields are logged.
-- People and organisations appear by ID only. Every entry for a request carries its request ID.
+- **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
+- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
+- **Errors are cleaned.** Messages can include row values, SQL and query parameters, so only the type, a Postgres or system code, the table and constraint of a Postgres error, the stack without its message, and the cause in the same form are logged.
+- **Logging never fails.** It never throws or ends the process. A value that cannot be read is written as `[UNREADABLE]`, and entries are lost if standard output keeps failing.
+- People and organisations appear by ID only. Every entry for a request carries its request ID, and the user and organisation IDs once they are known. The log context holds only these three, and a field cannot replace them.
 - Logs help with diagnosis and may be deleted. They never replace the audit log.
 
 ## 10. Testing
