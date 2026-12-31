@@ -1,9 +1,9 @@
 import "reflect-metadata";
 import { connectAsApplication } from "@fiscus-os/db";
-import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { configurationSchema } from "./configuration/configuration-schema.js";
 import { readConfiguration } from "./configuration/helpers/read-configuration.js";
+import { createApp } from "./create-app.js";
 
 try {
   const { PORT, DATABASE_APPLICATION_URL } = readConfiguration(
@@ -11,7 +11,7 @@ try {
     process.env,
   );
   const pool = await connectAsApplication(DATABASE_APPLICATION_URL);
-  const app = await NestFactory.create(AppModule);
+  const app = await createApp(AppModule);
   // Ending a pool twice throws, and both signals can arrive.
   let stopping: Promise<void> | undefined;
   const stop = async () => {
