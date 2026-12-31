@@ -73,6 +73,8 @@ describe("a path description", () => {
     ["an undescribed", "/v1/samples", ["id"]],
     ["a misspelled", "/v1/samples/:id", ["di"]],
     ["a repeated", "/v1/samples/:id/lines/:id", ["id"]],
+    ["a cut-short $", "/v1/samples/:id$x", ["id"]],
+    ["a cut-short non-ASCII", "/v1/samples/:idé", ["id"]],
   ])("refuses %s parameter", (_name, path, names) => {
     expect(definePath(path, names)).toThrow(
       "the path names differ from the parameters",
@@ -82,6 +84,7 @@ describe("a path description", () => {
   it.each([
     ["several parameters", "/v1/samples/:id/lines/:line", ["line", "id"]],
     ["a wildcard", "/v1/files/*file", ["file"]],
+    ["names beyond ASCII", "/v1/samples/:id$x/*idé", ["id$x", "idé"]],
   ])("accepts a path with %s", (_name, path, names) => {
     expect(definePath(path, names)).not.toThrow();
   });
