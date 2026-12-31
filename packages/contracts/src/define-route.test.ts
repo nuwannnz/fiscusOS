@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import { defineRoute } from "./define-route.js";
+import { numberFromText } from "./number-from-text.js";
 import type {
   RouteInputs,
   RouteRequest,
@@ -10,7 +11,7 @@ import type {
 const description = {
   method: "POST" as const,
   path: "/v1/contacts/:id",
-  parameters: z.object({ id: z.number() }),
+  parameters: z.object({ id: numberFromText }),
   query: z.object({ archived: z.stringbool() }),
   body: z.object({ name: z.string().transform((name) => name.length) }),
   response: z.object({ createdAt: z.iso.datetime() }),
