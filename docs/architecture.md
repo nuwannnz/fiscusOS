@@ -262,6 +262,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - Errors have stable codes and say how to fix the problem (UX-5).
 - The error codes, each with its status and message, and the error format are in `contracts`. The format for clients accepts any code, so an older client can read a newer one.
 - A controller fails with `ApiError` from `contracts/nest`, which the API returns in the error format. A request that does not match its description fails with `invalid_request` and lists every invalid field, without repeating submitted values. Messages written by hand in a description must not repeat them either, so review covers it.
+- Every other failure has the same format. An unexpected one returns `internal_error`, which reveals nothing about its cause, and a response that fails after it has started is cut off. NestJS answers a file that fails by itself, so the first route that sends a file must handle that.
 - The API makes a random ID for every request and returns it in the `X-Request-Id` header. An ID sent by the caller is ignored.
 - The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library.
 

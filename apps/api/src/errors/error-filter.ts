@@ -1,6 +1,5 @@
 import type { ServerResponse } from "node:http";
 import { ERRORS, type errorFormat } from "@fiscus-os/contracts";
-import { ApiError } from "@fiscus-os/contracts/nest";
 import {
   type ArgumentsHost,
   Catch,
@@ -9,13 +8,20 @@ import {
 } from "@nestjs/common";
 import type { z } from "zod";
 import { REQUEST_ID_HEADER } from "../constants/request.js";
+import { toApiError } from "./to-api-error.js";
 
-@Catch(ApiError)
-export class ErrorFilter implements ExceptionFilter<ApiError> {
+@Catch()
+export class ErrorFilter implements ExceptionFilter<unknown> {
   constructor(private readonly adapter: HttpServer) {}
 
-  catch({ code, fields }: ApiError, host: ArgumentsHost) {
+  catch(error: unknown, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<ServerResponse>();
+    if (response.headersSent) {
+      // Cutting it off shows the caller that the response is incomplete.
+      if (!response.writableEnded) response.destroy();
+      return;
+    }
+    const { code, fields } = toApiError(error);
     const { status, message } = ERRORS[code];
     const body: z.infer<typeof errorFormat> = {
       code,
