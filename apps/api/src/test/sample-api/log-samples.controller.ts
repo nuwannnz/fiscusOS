@@ -1,7 +1,21 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { Access } from "@fiscus-os/contracts/nest";
 import { addLogContext, logger } from "@fiscus-os/logger";
-import { Body, Controller, Get, Post } from "@nestjs/common";
-import { ORGANISATION_ID, USER_ID } from "../constants/log-samples.js";
+import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  Param,
+  Post,
+  Query,
+} from "@nestjs/common";
+import {
+  LARGE_RESPONSE_LENGTH,
+  ORGANISATION_ID,
+  SLOW_ROUTE_MS,
+  USER_ID,
+} from "../constants/log-samples.js";
 
 @Controller("log-samples")
 export class LogSamplesController {
@@ -22,6 +36,30 @@ export class LogSamplesController {
   @Post("links/:token")
   @Access("public")
   followLink() {}
+
+  @Post("failures/:token")
+  @Access("public")
+  repeatRequest(
+    @Param() parameters: unknown,
+    @Query() query: unknown,
+    @Headers() headers: unknown,
+    @Body() body: unknown,
+  ): never {
+    throw new Error(JSON.stringify({ parameters, query, headers, body }));
+  }
+
+  @Get("large")
+  @Access("public")
+  sendLarge() {
+    return "a".repeat(LARGE_RESPONSE_LENGTH);
+  }
+
+  @Get("slow")
+  @Access("public")
+  async failSlowly(): Promise<never> {
+    await delay(SLOW_ROUTE_MS);
+    throw new Error("The slow work failed.");
+  }
 
   @Get("identified")
   @Access("public")

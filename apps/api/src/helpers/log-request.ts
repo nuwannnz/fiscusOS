@@ -9,10 +9,12 @@ export const logRequest = (
   next: () => void,
 ) => {
   const startedAt = performance.now();
+  // Stays empty if the response is not completed.
+  let status: number | undefined;
+  response.once("finish", () => (status = response.statusCode));
   const writeEntry = () => {
-    const status = response.statusCode;
-    const level = status >= 500 ? "error" : "info";
-    logger[level]("Request ended", {
+    const isError = status !== undefined && status >= 500;
+    logger[isError ? "error" : "info"]("Request ended", {
       method: request.method,
       route: findRoutePattern(request),
       status,
@@ -20,6 +22,6 @@ export const logRequest = (
     });
   };
   // Bound, because the event can be emitted outside the request's log context.
-  response.once("finish", AsyncLocalStorage.bind(writeEntry));
+  response.once("close", AsyncLocalStorage.bind(writeEntry));
   next();
 };
