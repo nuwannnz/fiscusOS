@@ -28,6 +28,7 @@ export const Route = <Description extends RouteDescription>(
   return <Method extends RouteMethod<Description>>(
     target: object,
     key: string | symbol,
-    descriptor: TypedPropertyDescriptor<Method>,
+    descriptor: TypedPropertyDescriptor<Method> &
+      (Parameters<Method> extends [unknown?] ? unknown : never),
   ) => decorate(target, key, descriptor);
 };

@@ -107,6 +107,37 @@ describe("the inputs of a described method", () => {
 
     expect(attach).not.toThrow();
   });
+
+  it("does not compile when attached to a method with a second parameter", () => {
+    type Inputs = { query: QueryValues };
+    const attach = () => {
+      const update = Route(withInputs);
+      update({}, "update", {
+        // @ts-expect-error A second parameter would take unchecked input.
+        value: (inputs: Inputs, body: object): undefined => void [inputs, body],
+      });
+      // @ts-expect-error So would an optional one.
+      update({}, "update", {
+        value: (inputs: Inputs, body?: object): undefined =>
+          void [inputs, body],
+      });
+      // @ts-expect-error So would a defaulted one.
+      update({}, "update", {
+        value: (inputs: Inputs, body = {}): undefined => void [inputs, body],
+      });
+      // @ts-expect-error So would rest parameters after the inputs.
+      update({}, "update", {
+        value: (inputs: Inputs, ...rest: object[]): undefined =>
+          void [inputs, rest],
+      });
+      // @ts-expect-error So would rest parameters in place of them.
+      update({}, "update", {
+        value: (...inputs: Inputs[]): undefined => void inputs,
+      });
+    };
+
+    expect(attach).not.toThrow();
+  });
 });
 
 describe("the recorded inputs of a route", () => {
