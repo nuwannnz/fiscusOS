@@ -51,6 +51,12 @@ describe("a response description", () => {
     expectRefused(z.any().check(check), "refuses unlisted fields");
   });
 
+  it("refuses an unsafe schema held by a properties check", () => {
+    const check = z.properties({ closed: z.strictObject({}) });
+
+    expectRefused(z.any().check(check), "refuses unlisted fields");
+  });
+
   it("names the route and every kind of problem", () => {
     const response = z.object({
       closed: z.strictObject({}),

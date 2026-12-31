@@ -12,10 +12,13 @@ export function listSchemas(
     if (def.type === "lazy") {
       children.push((schema as z.core.$ZodLazy)._zod.innerType);
     }
-    // A property check holds a schema, but is not one itself.
+    // Property checks hold schemas, but are not schemas themselves.
     for (const check of def.checks ?? []) {
       if (check instanceof z.core.$ZodCheckProperty) {
         children.push(check._zod.def.schema);
+      }
+      if (check instanceof z.core.$ZodCheckProperties) {
+        children.push(...Object.values(check._zod.def.shape));
       }
     }
     for (const child of children) {
