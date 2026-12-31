@@ -1,7 +1,9 @@
 import { BadRequestException } from "@nestjs/common";
 import { z } from "zod";
 import type { RouteDescription } from "../../route-description.js";
+import { ApiError } from "../api-error.js";
 import { hasBody, type ReceivedRequest } from "./has-body.js";
+import { listInvalidFields } from "./list-invalid-fields.js";
 
 export const createRequestParser = (route: RouteDescription) => {
   // One object, so that one pass finds the problems of every part.
@@ -28,10 +30,9 @@ export const createRequestParser = (route: RouteDescription) => {
     const body = sent ? request.body : undefined;
     const checked = schema.safeParse({ params, query, body });
     if (!checked.success) {
-      throw new BadRequestException(
-        checked.error.issues.map(
-          (issue) => `${issue.path.join(".")}: ${issue.message}`,
-        ),
+      throw new ApiError(
+        "invalid_request",
+        listInvalidFields(checked.error.issues),
       );
     }
     return {

@@ -1,4 +1,4 @@
-import { Route } from "@fiscus-os/contracts/nest";
+import { ApiError, Route } from "@fiscus-os/contracts/nest";
 import type { RouteInputs, RouteResult } from "@fiscus-os/contracts";
 import { Body, Controller, Get, Post, Put } from "@nestjs/common";
 import { SAMPLE } from "../constants/sample.js";
@@ -30,6 +30,11 @@ export class SampleController {
   @Get("runs")
   countRuns() {
     return { runs: this.runs };
+  }
+
+  @Get("coded-failure")
+  fail(): never {
+    throw new ApiError("not_found");
   }
 
   @Post("plain")
