@@ -23,10 +23,18 @@ export const TEXT_PAIRS = [
   ["muted", "row-selected"],
   ["on-primary", "primary"],
   ["on-primary", "primary-hover"],
+  ["accent", "ground"],
   ["accent", "surface"],
   ["accent", "row-hover"],
   ["accent", "row-selected"],
+  ["accent", "neutral-soft"],
+  ["accent", "positive-soft"],
+  ["accent", "warning-soft"],
+  ["accent", "negative-soft"],
+  ["accent-ink", "ground"],
   ["accent-ink", "surface"],
+  ["accent-ink", "surface-soft"],
+  ["accent-ink", "neutral-soft"],
   ["accent-ink", "raised"],
   ["accent-ink", "accent-soft"],
   ["on-tooltip", "tooltip"],
@@ -38,6 +46,7 @@ export const TEXT_PAIRS = [
   ["warning", "surface"],
   ["negative", "negative-soft"],
   ["negative", "surface"],
+  ["negative", "surface-soft"],
   ["negative", "field"],
   ["negative", "ground"],
   ["tile-coral-ink", "tile-coral"],
@@ -47,17 +56,37 @@ export const TEXT_PAIRS = [
   ["tile-blue-ink", "tile-blue"],
 ] as const;
 
-/** Edges, focus rings and bars need 3:1. `chart-later` is exempt: its label always sits beside it. */
+/** Edges, focus rings and bars need 3:1. */
 export const MARK_PAIRS = [
   ["line-field", "field"],
   ["line-field", "surface"],
-  ["accent", "ground"],
+  ["negative", "field"],
   ["accent", "surface"],
-  ["accent", "field"],
-  ["accent", "accent-soft"],
+  ["focus", "ground"],
+  ["focus", "surface"],
+  ["focus", "surface-soft"],
+  ["focus", "neutral-soft"],
+  ["focus", "field"],
+  ["focus", "raised"],
+  ["focus", "accent-soft"],
+  ["focus", "row-hover"],
+  ["focus", "row-selected"],
+  ["focus", "positive-soft"],
+  ["focus", "warning-soft"],
+  ["focus", "negative-soft"],
   ["primary", "surface"],
   ["chart-overdue", "surface"],
   ["chart-main", "surface"],
   ["chart-main", "chart-rest"],
   ["chart-done", "surface"],
 ] as const;
+
+/** Colours that carry no meaning alone, with the reason they need no contrast. */
+export const DECORATIVE_COLORS = {
+  "brand-tint": "Part of the logo, which WCAG exempts",
+  "chart-later": "Its label always sits beside it",
+  "line-card": "The card's title names it",
+  "line-cell": "The table reads without it",
+  "line-control": "The button's text names it",
+  "line-table": "The table reads without it",
+} as const;

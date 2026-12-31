@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { MARK_PAIRS, TEXT_PAIRS } from "../test/constants/contrast-pairs.js";
+import {
+  DECORATIVE_COLORS,
+  MARK_PAIRS,
+  TEXT_PAIRS,
+} from "../test/constants/contrast-pairs.js";
 import { contrast } from "../test/helpers/contrast.js";
 import { readColors } from "../test/helpers/read-colors.js";
 import tokens from "./tokens.css?raw";
@@ -19,3 +23,12 @@ test.each(cases)(
     expect(contrast(ahead.dark, behind.dark)).toBeGreaterThanOrEqual(least);
   },
 );
+
+test("every colour is checked for contrast or listed as decorative", () => {
+  const checked = [...TEXT_PAIRS, ...MARK_PAIRS].flat();
+  const known = new Set<string>([
+    ...checked,
+    ...Object.keys(DECORATIVE_COLORS),
+  ]);
+  expect([...colors.keys()].filter((name) => !known.has(name))).toEqual([]);
+});

@@ -46,8 +46,8 @@ The app also needs the `@tailwindcss/vite` plugin. The theme follows the device 
 ## Rules
 
 - **Colour is never the only signal.** A status always has a word.
-- **Contrast is tested.** Text holds 4.5:1 and edges hold 3:1 in both themes. When you pair two colours in a new way, add the pair to the [contrast test](../packages/ui/src/test/constants/contrast-pairs.ts).
-- **Everything works by keyboard.** In a `DataTable`, arrow keys move by row and cell, and Space selects. In an `EntryTable`, Up and Down move within a column, and Enter in the last column goes to the next line or adds one.
+- **Contrast is tested.** Text holds 4.5:1 and edges hold 3:1 in both themes. When you pair two colours in a new way, add the pair to the [contrast test](../packages/ui/src/test/constants/contrast-pairs.ts). A new colour must be in a pair, or listed there as decorative with a reason.
+- **Everything works by keyboard.** The focus ring is 2px of the `focus` colour. In a `DataTable`, arrow keys move by row and cell, and Space selects. In an `EntryTable`, Up and Down move within a column, and Enter in the last column goes to the next line or adds one.
 - **Rows are 32px, and controls are 34px.** On phones, buttons and fields are 44px.
 - **Mark less important columns `isWideOnly`**, so a table fits a phone. A table that is still too wide scrolls inside its card.
 - **Design for 1440 by 900 first**, then check 1366 by 768 and a phone.
