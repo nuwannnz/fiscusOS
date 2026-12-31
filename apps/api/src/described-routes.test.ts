@@ -18,12 +18,15 @@ describe("described routes", () => {
   const request = (method: string, path = "/v1/samples") =>
     fetch(`${url}${path}`, { method });
 
-  it.each(["GET", "POST"])("answers a described %s with 200", async (method) => {
-    const response = await request(method);
+  it.each(["GET", "POST"])(
+    "answers a described %s with 200",
+    async (method) => {
+      const response = await request(method);
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toStrictEqual(SAMPLE);
-  });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toStrictEqual(SAMPLE);
+    },
+  );
 
   it("answers a route without a response with 204 and no body", async () => {
     const response = await request("DELETE");

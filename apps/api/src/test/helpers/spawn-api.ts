@@ -2,7 +2,9 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 export const spawnApi = (entry: string, environment: NodeJS.ProcessEnv) => {
-  const main = fileURLToPath(new URL(`../../../dist/${entry}`, import.meta.url));
+  const main = fileURLToPath(
+    new URL(`../../../dist/${entry}`, import.meta.url),
+  );
   const child = spawn(process.execPath, [main], { env: environment });
   const output = { stdout: "", stderr: "" };
   child.stdout.on("data", (chunk) => (output.stdout += chunk));
