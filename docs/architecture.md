@@ -260,6 +260,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - `Route` checks every response against its description before sending it. Unlisted fields are removed, and a response that does not match fails with 500. A method whose result does not match does not compile.
 - A route is public or names the permission it needs. It says so with `access` in its description, or with `Access` from `contracts/nest` on a method without one.
 - Every route is refused unless it is public, before its input is checked. A route that needs a permission returns `not_signed_in` until the user signs in, and one that declares nothing returns `forbidden`. Edition limits are checked in the same place (ED-2).
+- A route is never registered directly with Express, where access is not checked, and CI fails if one is. NestJS middleware limited to one controller or HTTP method looks the same, so it fails too. Middleware that answers a request by itself, and a controller's method given to Express directly, cannot be detected, so review covers them.
 - CI fails if a route of the API declares no access, or is public without being in `apps/api/src/test/constants/public-routes.ts`, with a reason. The product owner reviews additions.
 - Permissions are read from the database on each request, so revocation is immediate (AC-5).
 - Errors have stable codes and say how to fix the problem (UX-5).

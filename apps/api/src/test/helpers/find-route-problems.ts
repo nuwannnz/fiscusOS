@@ -3,9 +3,12 @@ import type { PublicRoute } from "../constants/public-routes.js";
 import { listRoutes, type RegisteredRoute } from "./list-routes.js";
 
 const describeRouteProblem = (
-  { name, access }: RegisteredRoute,
+  { name, access, isDirect }: RegisteredRoute,
   isListed: boolean,
 ): string | undefined => {
+  if (isDirect) {
+    return `${name}: is registered directly with Express, where access is not checked. Use a controller.`;
+  }
   if (!access) {
     return `${name}: declares no access that is recognised. Add access to its description, or @Access(...) to its method.`;
   }
@@ -22,7 +25,9 @@ export const findRouteProblems = (
   const routes = listRoutes(app);
   const listed = new Set(publicRoutes.map(({ route }) => route));
   const open = new Set(
-    routes.filter(({ access }) => access === "public").map(({ name }) => name),
+    routes
+      .filter(({ access, isDirect }) => !isDirect && access === "public")
+      .map(({ name }) => name),
   );
 
   const routeProblems = routes

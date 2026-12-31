@@ -1,5 +1,9 @@
 import "reflect-metadata";
 import { Access } from "@fiscus-os/contracts/nest";
+import {
+  ExpressAdapter,
+  type NestExpressApplication,
+} from "@nestjs/platform-express";
 import { All, Controller, Get, Module, Post, type Type } from "@nestjs/common";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { AppModule } from "./app.module.js";
@@ -18,6 +22,11 @@ const startWith = async (controller: Type) => {
   onTestFinished(() => app.close());
   return app;
 };
+
+const createExpress = () => new ExpressAdapter().getInstance();
+
+const express = (app: NestExpressApplication) =>
+  app.getHttpAdapter().getInstance();
 
 // Every app from createApp also serves its document.
 const findProblems = async (controller: Type, listed: PublicRoute[] = []) =>
@@ -103,6 +112,46 @@ describe("the check of public routes", () => {
       expect.stringContaining("GET /closed: is in public-routes.ts, but"),
       expect.stringContaining("GET /open: has no reason"),
       expect.stringContaining("GET /v1/openapi.json: has no reason"),
+    ]);
+  });
+
+  it.each<[string, (app: NestExpressApplication) => void, string]>([
+    [
+      "a direct route",
+      (app) => express(app).get("/direct", () => {}),
+      "GET /direct",
+    ],
+    [
+      "a direct route with the same path as a controller's",
+      (app) => express(app).get("/open", () => {}),
+      "GET /open",
+    ],
+    [
+      "a router",
+      (app) => app.use("/router", createExpress().router),
+      "an Express router",
+    ],
+    [
+      "an application",
+      (app) => app.use("/application", createExpress()),
+      "an Express application",
+    ],
+    [
+      "an application mounted on Express's router",
+      (app) => express(app).router.use("/application", createExpress()),
+      "an Express application",
+    ],
+  ])("reports %s, registered directly", async (_name, register, named) => {
+    const app = await startWith(DeclaredController);
+    register(app);
+
+    expect(
+      findRouteProblems(app, [
+        { route: "GET /v1/openapi.json", reason: "The API document." },
+        { route: "GET /open", reason: "A sample." },
+      ]),
+    ).toStrictEqual([
+      expect.stringContaining(`${named}: is registered directly with Express`),
     ]);
   });
 
