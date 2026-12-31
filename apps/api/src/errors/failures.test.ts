@@ -88,6 +88,16 @@ describe("failures", () => {
     await assertError(response, "invalid_request", []);
   });
 
+  it.each([
+    ["401", "unauthorised", "not_signed_in"],
+    ["403", "forbidden", "forbidden"],
+  ] as const)(
+    "reports a NestJS %s error by its own code, without its message",
+    async (_status, path, code) => {
+      await assertError(await fetch(`${url}/failures/${path}`), code);
+    },
+  );
+
   it("answers a failed HEAD request with the status and headers only", async () => {
     const response = await fetch(`${url}/failures/secret`, { method: "HEAD" });
 

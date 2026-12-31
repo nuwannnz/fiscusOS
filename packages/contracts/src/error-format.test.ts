@@ -14,6 +14,8 @@ describe("error format", () => {
         status: 400,
         message: "The request is not valid. Check it and try again.",
       },
+      not_signed_in: { status: 401, message: "Sign in to continue." },
+      forbidden: { status: 403, message: "You do not have access to this." },
       not_found: {
         status: 404,
         message: "Nothing was found at this address.",

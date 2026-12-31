@@ -1,8 +1,10 @@
 import type { z } from "zod";
+import type { RouteAccess } from "./route-access.js";
 
 export type RouteDescription = {
   method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   path: string;
+  access: RouteAccess;
   parameters?: z.ZodObject;
   query?: z.ZodObject;
   body?: z.ZodType;

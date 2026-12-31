@@ -5,5 +5,6 @@ import { defineRoute } from "./define-route.js";
 export const openApiRoute = defineRoute({
   method: "GET",
   path: "/v1/openapi.json",
+  access: "public",
   response: z.record(z.string(), z.unknown()),
 });

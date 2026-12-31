@@ -10,29 +10,34 @@ const sample = z.object({
 export const readSample = defineRoute({
   method: "GET",
   path: "/v1/samples",
+  access: "public",
   response: sample,
 });
 
 export const createSample = defineRoute({
   method: "POST",
   path: "/v1/samples",
+  access: "public",
   response: sample,
 });
 
 export const removeSample = defineRoute({
   method: "DELETE",
   path: "/v1/samples",
+  access: "public",
 });
 
 export const readNote = defineRoute({
   method: "GET",
   path: "/v1/notes",
+  access: "public",
   response: z.string().nullable(),
 });
 
 export const readDraft = defineRoute({
   method: "GET",
   path: "/v1/drafts",
+  access: "public",
   response: z.string().optional(),
 });
 
@@ -47,6 +52,7 @@ const body = z.strictObject({
 export const updateSample = defineRoute({
   method: "PATCH",
   path: "/v1/samples/:id",
+  access: "public",
   parameters,
   query,
   body,
@@ -60,6 +66,7 @@ export const updateSample = defineRoute({
 export const ignoreInputs = defineRoute({
   method: "PUT",
   path: "/v1/samples/:id",
+  access: "public",
   parameters,
   query,
   body,

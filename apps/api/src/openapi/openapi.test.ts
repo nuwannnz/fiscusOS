@@ -111,6 +111,7 @@ it("refuses to start when a description has a date", async () => {
   const dated = defineRoute({
     method: "GET",
     path: "/v1/dated",
+    access: "public",
     response: z.object({ createdAt: z.date() }),
   });
 
