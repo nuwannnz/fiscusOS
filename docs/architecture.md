@@ -117,7 +117,7 @@ Rules, enforced by Nx tags and lint in CI:
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
 - Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`, and uses only the main entry point of `contracts`, never `contracts/nest`.
-- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db` and `contracts`.
+- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`, `contracts` and `logger`.
 - Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:
@@ -327,7 +327,7 @@ Binding sessions to a device is not in the first release.
 
 `logger` is a self-contained package with its own small interface. The logging library is hidden inside it, so it can be replaced without changing callers. `core` and `domain` code never logs.
 
-- Logs are structured JSON written to standard output, so any host can collect them.
+- Logs are structured JSON written to standard output, so any host can collect them. The API writes nothing else there: NestJS's own messages are off. If the API cannot start, it says why in plain text on standard error.
 - Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
 - **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
 - **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.

@@ -1,15 +1,17 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { OVERSIZED_BODY_LENGTH, UUID } from "./test/constants/request.js";
 import { STARTUP_TIMEOUT_MS } from "./test/constants/startup.js";
+import { type ApiOutput, waitForEntries } from "./test/helpers/read-entries.js";
 import { startSampleApi } from "./test/helpers/start-sample-api.js";
 
 describe("request IDs", () => {
   let url: string;
+  let output: ApiOutput;
 
   // Outlasts the wait for startup, so its error is the one reported.
   beforeAll(async () => {
     const api = await startSampleApi();
-    url = api.url;
+    ({ url, output } = api);
     return () => {
       api.child.kill("SIGKILL");
     };
@@ -50,6 +52,28 @@ describe("request IDs", () => {
     expect(first.headers.get("X-Request-Id")).not.toBe(
       second.headers.get("X-Request-Id"),
     );
+  });
+
+  it("keeps the IDs of two overlapping requests apart in the logs", async () => {
+    const responses = await Promise.all(
+      ["first", "second"].map(async (label) => {
+        const { status, headers } = await fetch(
+          `${url}/log-samples/overlapping`,
+          post(JSON.stringify({ label })),
+        );
+        return { label, status, requestId: headers.get("X-Request-Id") };
+      }),
+    );
+
+    expect(responses[0]?.requestId).not.toBe(responses[1]?.requestId);
+    for (const { label, status, requestId } of responses) {
+      expect(status).toBe(201);
+      const entries = await waitForEntries(output, {
+        message: "Sample entry",
+        label,
+      });
+      expect(entries).toMatchObject([{ requestId }]);
+    }
   });
 
   it("ignores an ID sent by the caller", async () => {

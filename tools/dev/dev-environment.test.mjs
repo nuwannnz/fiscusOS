@@ -46,6 +46,11 @@ const countApiStarts = async () => {
   return logs.split(API_STARTED_MESSAGE).length - 1;
 };
 
+const waitForRestart = async (starts) => {
+  await waitFor(async () => (await countApiStarts()) > starts);
+  await waitFor(async () => (await checkHealth()).ok);
+};
+
 const removeProject = (projectEnv) =>
   compose(projectEnv, "down", "--volumes", "--rmi", "local");
 
@@ -133,18 +138,22 @@ test("keeps host dependencies out of the containers", async () => {
   }
 });
 
-test("restarts the API after a change in packages/db", async () => {
-  const source = new URL("packages/db/src/index.ts", ROOT);
-  const original = await readFile(source, "utf8");
-  const before = await countApiStarts();
-  try {
-    await writeFile(source, `${original}// Changed by the live reload test.\n`);
-    await waitFor(async () => (await countApiStarts()) > before);
-    await waitFor(async () => (await checkHealth()).ok);
-  } finally {
-    await writeFile(source, original);
-  }
-});
+for (const name of ["contracts", "db", "logger"]) {
+  test(`restarts the API after a change in packages/${name}`, async () => {
+    const source = new URL(`packages/${name}/src/index.ts`, ROOT);
+    const original = await readFile(source, "utf8");
+    let starts = await countApiStarts();
+    try {
+      await writeFile(source, `${original}// Changed by the reload test.\n`);
+      await waitForRestart(starts);
+      starts = await countApiStarts();
+    } finally {
+      await writeFile(source, original);
+    }
+    // Otherwise the next package's test could count this restart as its own.
+    await waitForRestart(starts);
+  });
+}
 
 test("keeps Postgres data after stopping and starting", async () => {
   await query("CREATE TABLE kept (word text); INSERT INTO kept VALUES ('yes')");

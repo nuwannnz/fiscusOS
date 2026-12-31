@@ -11,7 +11,8 @@ import { OpenApiModule } from "./openapi/openapi.module.js";
 export const createApp = async (module: Type) => {
   const app = await NestFactory.create<NestExpressApplication>(
     { module: OpenApiModule, imports: [module] },
-    { rawBody: true },
+    // Messages are off, so a failure must be thrown to say why.
+    { rawBody: true, logger: false, abortOnError: false },
   );
   app.disable("x-powered-by");
   // init() adds the body parsers, and their failures need an ID too.
