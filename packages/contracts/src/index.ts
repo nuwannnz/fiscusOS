@@ -7,6 +7,7 @@ export {
   type InvalidField,
 } from "./error-format.js";
 export { numberFromText } from "./number-from-text.js";
+export { openApiRoute } from "./openapi-route.js";
 export type {
   RouteDescription,
   RouteInputs,

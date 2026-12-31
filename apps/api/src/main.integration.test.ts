@@ -58,6 +58,16 @@ describe("API process with its database", () => {
     await assertError(response, "not_found");
   });
 
+  it("serves its API document, which lists its own route and not /health", async () => {
+    const { url } = await startHealthyApi(database.applicationUrl);
+
+    const response = await fetch(`${url}/v1/openapi.json`);
+
+    expect(response.status).toBe(200);
+    const { paths } = (await response.json()) as { paths: object };
+    expect(Object.keys(paths)).toStrictEqual(["/v1/openapi.json"]);
+  });
+
   it.each(["SIGTERM", "SIGINT"] as const)(
     "exits cleanly on %s",
     async (stopSignal) => {
