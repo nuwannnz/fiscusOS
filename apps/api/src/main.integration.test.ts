@@ -10,6 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { UUID } from "./test/constants/request.js";
 import {
   CRASH_WINDOW_MS,
   SHUTDOWN_TIMEOUT_MS,
@@ -44,6 +45,7 @@ describe("API process with its database", () => {
     const { health } = await startHealthyApi(database.applicationUrl);
 
     expect(health.status).toBe(200);
+    expect(health.headers.get("X-Request-Id")).toMatch(UUID);
     expect(await health.json()).toStrictEqual({ status: "ok" });
   });
 
