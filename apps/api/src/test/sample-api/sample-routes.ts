@@ -38,15 +38,22 @@ export const readDraft = defineRoute({
 
 const parameters = z.object({ id: numberFromText });
 const query = z.strictObject({ page: numberFromText });
+const body = z.strictObject({
+  name: z.string(),
+  owner: z.strictObject({ name: z.string() }),
+  tags: z.array(z.strictObject({ name: z.string() })),
+});
 
 export const updateSample = defineRoute({
   method: "PATCH",
   path: "/v1/samples/:id",
   parameters,
   query,
+  body,
   response: z.object({
     parameters: z.object({ id: z.number() }),
     query: z.object({ page: z.number() }),
+    body: sample,
   }),
 });
 
@@ -55,4 +62,5 @@ export const ignoreInputs = defineRoute({
   path: "/v1/samples/:id",
   parameters,
   query,
+  body,
 });
