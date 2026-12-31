@@ -90,6 +90,21 @@ gh api "repos/{owner}/{repo}/issues/<blocker>" --jq .id
 gh api "repos/{owner}/{repo}/issues/<story>/dependencies/blocked_by" --field issue_id=<id>
 ```
 
+Add every new issue to the project board, in Backlog. GitHub does not do this by itself. The `gh` account needs the `project` scope:
+
+```bash
+gh project list --owner <owner>
+gh project field-list <board> --owner <owner> --format json --jq '.fields[] | select(.name == "Status") | .id, (.options[] | select(.name == "Backlog") | .id)'
+gh project item-add <board> --owner <owner> --url <issue URL> --format json --jq .id
+gh project item-edit --project-id <board id> --id <item id> --field-id <Status id> --single-select-option-id <Backlog id>
+```
+
+Then check that every open story in the milestone is on the board. This prints the ones that are not:
+
+```bash
+gh issue list --milestone "<milestone title>" --limit 100 --json number,title,projectItems --jq '.[] | select(.projectItems | length == 0) | "#\(.number) \(.title)"'
+```
+
 ## 7. Report
 
 List each story with its link, its estimate from step 5, what blocks it and any new packages. Say which stories were split and why, how many stories the epic now has, and any open questions. Remind the user that each story needs their approval.
