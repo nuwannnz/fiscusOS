@@ -13,7 +13,7 @@ import { attachInputs } from "./helpers/attach-inputs.js";
 import { checkResponse } from "./helpers/check-response.js";
 
 export type RouteMethod<Description extends RouteDescription> = (
-  inputs: Omit<RouteInputs<Description>, "body">,
+  inputs: RouteInputs<Description>,
 ) => RouteResult<Description> | Promise<RouteResult<Description>>;
 
 export const Route = <Description extends RouteDescription>(

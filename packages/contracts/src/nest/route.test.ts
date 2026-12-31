@@ -26,6 +26,7 @@ const withInputs = defineRoute({
 
 type WithInputs = RouteMethod<typeof withInputs>;
 type ParameterValues = { id: number };
+type BodyValues = { name: string };
 type QueryValues = { page: number };
 
 describe("a described method", () => {
@@ -78,7 +79,11 @@ describe("a described method", () => {
 describe("the inputs of a described method", () => {
   it("accepts a method that uses all, some or none of them", () => {
     expectTypeOf<
-      (inputs: { parameters: ParameterValues; query: QueryValues }) => undefined
+      (inputs: {
+        parameters: ParameterValues;
+        query: QueryValues;
+        body: BodyValues;
+      }) => undefined
     >().toExtend<WithInputs>();
     expectTypeOf<
       (inputs: { query: QueryValues }) => undefined
@@ -91,8 +96,14 @@ describe("the inputs of a described method", () => {
       (inputs: { query: { page: string } }) => undefined
     >().not.toExtend<WithInputs>();
     expectTypeOf<
-      (inputs: { body: { name: string } }) => undefined
+      (inputs: { body: { name: number } }) => undefined
     >().not.toExtend<WithInputs>();
+    expectTypeOf<
+      (inputs: { headers: object }) => undefined
+    >().not.toExtend<WithInputs>();
+    expectTypeOf<
+      (inputs: { body: BodyValues }) => { name: string }
+    >().not.toExtend<Described>();
     expectTypeOf<
       (inputs: { query: QueryValues }) => { name: string }
     >().not.toExtend<Described>();
