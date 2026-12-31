@@ -251,6 +251,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - The web app uses only the public, versioned API (AI-4). There are no private endpoints.
 - Schemas in `contracts` validate requests, generate the OpenAPI document and type the web client.
 - Each `/v1` route is described once, with `defineRoute` in `contracts`.
+- A response in a description drops unlisted fields and never changes a value, or `defineRoute` fails. A custom check can change a value unnoticed, so review covers it.
 - Every route is denied unless it declares its required permission. Edition limits are checked in the same place (ED-2).
 - Permissions are read from the database on each request, so revocation is immediate (AC-5).
 - Errors have stable codes and say how to fix the problem (UX-5).
