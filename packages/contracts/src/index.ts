@@ -1,4 +1,5 @@
 export { ERRORS } from "./constants/errors.js";
+export { PATH_NAME } from "./constants/route.js";
 export { defineRoute } from "./define-route.js";
 export {
   clientErrorFormat,

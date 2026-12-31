@@ -11,5 +11,9 @@
     "lib": ["es2025", "dom"],
     "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [
+    { "path": "../../packages/contracts" },
+    { "path": "../../packages/ui" }
+  ]
 }
