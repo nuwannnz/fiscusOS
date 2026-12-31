@@ -1,5 +1,6 @@
 import { pino } from "pino";
 import type { Logger } from "../logger.js";
+import { cleanFields } from "./clean-fields.js";
 
 export interface EntryOutput {
   write(entry: string): void;
@@ -16,8 +17,8 @@ export function createLogger(output: EntryOutput): Logger {
     output,
   );
   return {
-    info: (message) => library.info(message),
-    warn: (message) => library.warn(message),
-    error: (message) => library.error(message),
+    info: (message, fields) => library.info(cleanFields(fields), message),
+    warn: (message, fields) => library.warn(cleanFields(fields), message),
+    error: (message, fields) => library.error(cleanFields(fields), message),
   };
 }
