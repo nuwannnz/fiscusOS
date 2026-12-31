@@ -1,1 +1,1 @@
-export { Route } from "./route.js";
+export { Route, type RouteMethod } from "./route.js";

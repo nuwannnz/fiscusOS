@@ -26,5 +26,5 @@ export class SampleController {
   }
 
   @Route(removeSample)
-  remove() {}
+  remove(): undefined {}
 }
