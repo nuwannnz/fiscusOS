@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { clientErrorFormat, errorFormat, ERRORS } from "./index.js";
-
-const error = {
-  code: "not_found",
-  message: "Nothing was found at this address.",
-  requestId: "7f9c2a10-0000-4000-8000-000000000000",
-};
+import { ERROR_WITHOUT_ID } from "./test/constants/error.js";
 
 describe("error format", () => {
+  const error = {
+    ...ERROR_WITHOUT_ID,
+    requestId: "7f9c2a10-0000-4000-8000-000000000000",
+  };
+
   it("gives every code its status and message", () => {
     expect(ERRORS).toStrictEqual({
       invalid_request: {
@@ -49,8 +49,6 @@ describe("error format", () => {
   });
 
   it("refuses an error without a request ID in the form for clients", () => {
-    const { requestId: _requestId, ...withoutId } = error;
-
-    expect(clientErrorFormat.safeParse(withoutId).success).toBe(false);
+    expect(clientErrorFormat.safeParse(ERROR_WITHOUT_ID).success).toBe(false);
   });
 });
