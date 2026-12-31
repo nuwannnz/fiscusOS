@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ISO_TIME } from "./test/constants/iso-time.js";
 import { SENSITIVE_EXAMPLES } from "./test/constants/sensitive-examples.js";
+import { STACK } from "./test/constants/stack.js";
 import { readEntry } from "./test/helpers/read-entry.js";
 import { readFields } from "./test/helpers/read-fields.js";
 import { spellName } from "./test/helpers/spell-name.js";
@@ -71,14 +72,14 @@ describe("fields", () => {
     "logs an error in %s only as its type",
     (name) => {
       expect(readFields({ [name]: createError() })).toEqual({
-        [name]: { type: "RangeError" },
+        [name]: { type: "RangeError", stack: STACK },
       });
     },
   );
 
   it("logs an error passed instead of fields only as its type", () => {
     expect(readFields(createError())).toEqual({
-      error: { type: "RangeError" },
+      error: { type: "RangeError", stack: STACK },
     });
   });
 

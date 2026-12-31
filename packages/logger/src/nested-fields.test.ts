@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { STACK } from "./test/constants/stack.js";
 import { readFields } from "./test/helpers/read-fields.js";
 
 describe("nested fields", () => {
@@ -123,9 +124,12 @@ describe("nested fields", () => {
         result: { toJSON: () => failure },
       }),
     ).toEqual({
-      job: { failure: { type: "RangeError" }, error: { type: "string" } },
-      failures: [{ type: "RangeError" }],
-      result: { type: "RangeError" },
+      job: {
+        failure: { type: "RangeError", stack: STACK },
+        error: { type: "string" },
+      },
+      failures: [{ type: "RangeError", stack: STACK }],
+      result: { type: "RangeError", stack: STACK },
     });
   });
 });

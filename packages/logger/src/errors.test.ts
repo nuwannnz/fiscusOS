@@ -3,6 +3,7 @@ import {
   DUPLICATE_VALUE,
   INVALID_VALUE,
 } from "./test/constants/postgres-errors.js";
+import { STACK } from "./test/constants/stack.js";
 import { createDatabaseError } from "./test/helpers/create-database-error.js";
 import { readFields } from "./test/helpers/read-fields.js";
 
@@ -16,6 +17,7 @@ describe("errors", () => {
     expect(readFields({ failure })).toEqual({
       failure: {
         type: "DatabaseError",
+        stack: STACK,
         code: "23505",
         table: "users",
         constraint: "users_email_key",
@@ -27,7 +29,7 @@ describe("errors", () => {
     const failure = createDatabaseError(INVALID_VALUE);
 
     expect(readFields({ failure })).toEqual({
-      failure: { type: "DatabaseError", code: "22P02" },
+      failure: { type: "DatabaseError", stack: STACK, code: "22P02" },
     });
   });
 
@@ -42,7 +44,11 @@ describe("errors", () => {
     );
 
     expect(readFields({ error })).toEqual({
-      error: { type: "Error", cause: { type: "DatabaseError", code: "22P02" } },
+      error: {
+        type: "Error",
+        stack: STACK,
+        cause: { type: "DatabaseError", stack: STACK, code: "22P02" },
+      },
     });
   });
 
@@ -54,7 +60,7 @@ describe("errors", () => {
 
   it.each(["23505", "ECONNREFUSED"])("keeps the code %s", (code) => {
     expect(readFields({ error: createCodedError(code) })).toEqual({
-      error: { type: "Error", code },
+      error: { type: "Error", stack: STACK, code },
     });
   });
 
@@ -62,7 +68,7 @@ describe("errors", () => {
     "leaves out the code %s",
     (code) => {
       expect(readFields({ error: createCodedError(code) })).toEqual({
-        error: { type: "Error" },
+        error: { type: "Error", stack: STACK },
       });
     },
   );
@@ -73,8 +79,8 @@ describe("errors", () => {
     const refused = Object.assign(createCodedError("ECONNREFUSED"), names);
 
     expect(readFields({ uncoded, refused })).toEqual({
-      uncoded: { type: "Error" },
-      refused: { type: "Error", code: "ECONNREFUSED" },
+      uncoded: { type: "Error", stack: STACK },
+      refused: { type: "Error", stack: STACK, code: "ECONNREFUSED" },
     });
   });
 
@@ -85,7 +91,7 @@ describe("errors", () => {
     ["undefined", undefined],
   ])("logs a cause that is a %s only as its type", (type, cause) => {
     expect(readFields({ error: new Error("private", { cause }) })).toEqual({
-      error: { type: "Error", cause: { type } },
+      error: { type: "Error", stack: STACK, cause: { type } },
     });
   });
 
@@ -94,7 +100,7 @@ describe("errors", () => {
     error.cause = error;
 
     expect(readFields({ error })).toEqual({
-      error: { type: "Error", cause: "[CIRCULAR]" },
+      error: { type: "Error", stack: STACK, cause: "[CIRCULAR]" },
     });
   });
 
@@ -105,13 +111,13 @@ describe("errors", () => {
     );
 
     expect(readFields({ error })).toEqual({
-      error: { type: "AggregateError", code: "ECONNREFUSED" },
+      error: { type: "AggregateError", stack: STACK, code: "ECONNREFUSED" },
     });
   });
 
   it("logs errors in nested objects, in arrays and in place of fields the same way", () => {
     const failure = createDatabaseError(INVALID_VALUE);
-    const cleaned = { type: "DatabaseError", code: "22P02" };
+    const cleaned = { type: "DatabaseError", stack: STACK, code: "22P02" };
 
     expect(
       readFields({ job: { failure, error: failure }, failures: [failure] }),

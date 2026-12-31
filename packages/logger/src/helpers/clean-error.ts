@@ -2,6 +2,7 @@ import { POSTGRES_CODE } from "../constants/error-codes.js";
 import { describeType } from "./describe-type.js";
 import { isError } from "./is-error.js";
 import { keepCode } from "./keep-code.js";
+import { readStack } from "./read-stack.js";
 import { visitOnce } from "./visit-once.js";
 
 interface LoggableError extends Error {
@@ -23,6 +24,7 @@ export function cleanError(error: LoggableError, around: Set<object>): unknown {
             constraint: keepText(error.constraint),
           }
         : {}),
+      stack: readStack(error),
       ...("cause" in error ? { cause: cleanCause(error.cause, around) } : {}),
     };
   });
