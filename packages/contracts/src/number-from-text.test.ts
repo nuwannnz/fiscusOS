@@ -10,6 +10,7 @@ describe("numberFromText", () => {
     ["-0.25", -0.25],
     ["007", 7],
     ["9007199254740991", Number.MAX_SAFE_INTEGER],
+    ["9007199254740991.0", Number.MAX_SAFE_INTEGER],
   ])(
     "turns whole, negative and decimal text into a number: %s",
     (text, number) => {
@@ -21,6 +22,8 @@ describe("numberFromText", () => {
     ...["", " ", "abc", "12a", " 1", "1 ", "1\n"],
     ...["1e3", "0x10", "+1", ".5", "1.", "1,000", "NaN", "Infinity"],
     ...["9007199254740993", "-9007199254740993"],
+    ...["9007199254740991.4", "-9007199254740991.4"],
+    ...["9007199254740990.7", "-9007199254740990.7"],
     ...[1, true, null, undefined, ["1"]],
   ])(
     "refuses empty, blank and non-numeric text, other ways of writing a number, numbers that are too large, and values that are not text: %j",
