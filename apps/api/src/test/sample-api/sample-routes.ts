@@ -1,4 +1,4 @@
-import { defineRoute } from "@fiscus-os/contracts";
+import { defineRoute, numberFromText } from "@fiscus-os/contracts";
 import { z } from "zod";
 
 const sample = z.object({
@@ -34,4 +34,25 @@ export const readDraft = defineRoute({
   method: "GET",
   path: "/v1/drafts",
   response: z.string().optional(),
+});
+
+const parameters = z.object({ id: numberFromText });
+const query = z.strictObject({ page: numberFromText });
+
+export const updateSample = defineRoute({
+  method: "PATCH",
+  path: "/v1/samples/:id",
+  parameters,
+  query,
+  response: z.object({
+    parameters: z.object({ id: z.number() }),
+    query: z.object({ page: z.number() }),
+  }),
+});
+
+export const ignoreInputs = defineRoute({
+  method: "PUT",
+  path: "/v1/samples/:id",
+  parameters,
+  query,
 });

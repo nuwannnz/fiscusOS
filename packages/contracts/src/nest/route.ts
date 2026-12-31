@@ -9,6 +9,7 @@ import type {
   RouteInputs,
   RouteResult,
 } from "../route-description.js";
+import { attachInputs } from "./helpers/attach-inputs.js";
 import { checkResponse } from "./helpers/check-response.js";
 
 export type RouteMethod<Description extends RouteDescription> = (
@@ -21,6 +22,7 @@ export const Route = <Description extends RouteDescription>(
   const decorate = applyDecorators(
     RequestMapping({ method: RequestMethod[route.method], path: route.path }),
     HttpCode(route.response ? 200 : 204),
+    (target: object, key: string | symbol) => attachInputs(route, target, key),
     ...(route.response ? [checkResponse(route, route.response)] : []),
   );
   return <Method extends RouteMethod<Description>>(

@@ -99,7 +99,7 @@ describe("the inputs of a described method", () => {
     const attach = () =>
       Route(withInputs)({}, "update", {
         // @ts-expect-error The page is a number.
-        value: (_inputs: { query: { page: string } }): undefined => undefined,
+        value: (inputs: { query: { page: string } }): undefined => void inputs,
       });
 
     expect(attach).not.toThrow();

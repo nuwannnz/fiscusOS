@@ -1,18 +1,21 @@
 import { Route } from "@fiscus-os/contracts/nest";
-import type { RouteResult } from "@fiscus-os/contracts";
+import type { RouteInputs, RouteResult } from "@fiscus-os/contracts";
 import { Body, Controller, Get, Post, Put } from "@nestjs/common";
 import { SAMPLE } from "../constants/sample.js";
 import {
   createSample,
+  ignoreInputs,
   readDraft,
   readNote,
   readSample,
   removeSample,
+  updateSample,
 } from "./sample-routes.js";
 
 @Controller()
 export class SampleController {
   private result: unknown = SAMPLE;
+  private runs = 0;
 
   @Put("result")
   setResult(@Body() body: { value?: unknown }) {
@@ -22,6 +25,11 @@ export class SampleController {
   @Get("plain")
   plain() {
     return SAMPLE;
+  }
+
+  @Get("runs")
+  countRuns() {
+    return { runs: this.runs };
   }
 
   @Post("plain")
@@ -51,4 +59,14 @@ export class SampleController {
 
   @Route(removeSample)
   remove(): undefined {}
+
+  @Route(updateSample)
+  update(inputs: RouteInputs<typeof updateSample>) {
+    return inputs;
+  }
+
+  @Route(ignoreInputs)
+  ignore(): undefined {
+    this.runs += 1;
+  }
 }
