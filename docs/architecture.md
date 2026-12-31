@@ -117,7 +117,7 @@ Rules, enforced by Nx tags and lint in CI:
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
 - Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`, and uses only the main entry point of `contracts`, never `contracts/nest`.
-- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db` and `contracts`.
+- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`, `contracts` and `logger`.
 - Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:
@@ -327,10 +327,11 @@ Binding sessions to a device is not in the first release.
 
 `logger` is a self-contained package with its own small interface. The logging library is hidden inside it, so it can be replaced without changing callers. `core` and `domain` code never logs.
 
-- Logs are structured JSON written to standard output, so any host can collect them.
+- Logs are structured JSON written to standard output, so any host can collect them. The API writes nothing else there: NestJS's own messages are off. If the API cannot start, it says why in plain text on standard error.
 - Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
-- **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
-- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.
+- **Log only what is chosen.** Each request leaves one entry with a fixed list of safe fields: request ID, method, route, status, duration in milliseconds, and the user and organisation IDs once known. A status of 500 or above is logged as an error. Bodies, headers and query strings are never logged.
+- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets. The route is left out if the request failed before one was found.
+- **Every failure leaves its cause.** A failure answered as `internal_error` also leaves one error entry, with the cleaned error. If the response was not completed, such as when the caller disconnects, the request entry has no status and is logged as information.
 - **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
 - **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
 - **Errors are cleaned.** Messages can include row values, SQL and query parameters, so only the type, a Postgres or system code, the table and constraint of a Postgres error, the stack without its message, and the cause in the same form are logged.

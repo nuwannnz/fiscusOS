@@ -20,6 +20,7 @@ import { assertRefused } from "./test/helpers/assert-refused.js";
 import { findFreePort } from "./test/helpers/find-free-port.js";
 import { occupyPort } from "./test/helpers/occupy-port.js";
 import { overrideLogin } from "./test/helpers/override-login.js";
+import { parseEntries } from "./test/helpers/read-entries.js";
 import { startApi } from "./test/helpers/start-api.js";
 import { startHealthyApi } from "./test/helpers/start-healthy-api.js";
 
@@ -84,6 +85,34 @@ describe("API process with its database", () => {
       await vi.waitFor(async () => expect(await connections()).toEqual([]));
     },
   );
+
+  it("writes only JSON from start to stop", async () => {
+    const { child, closed, output, url } = await startHealthyApi(
+      database.applicationUrl,
+    );
+    await fetch(`${url}/unknown`);
+
+    child.kill("SIGTERM");
+    await closed;
+
+    const entries = parseEntries(output);
+    for (const entry of entries) {
+      expect(entry).toMatchObject({
+        time: expect.any(String),
+        level: expect.any(String),
+        message: expect.any(String),
+      });
+    }
+    expect(entries[0]).toMatchObject({ level: "info", message: "API started" });
+    expect(entries.at(-1)).toMatchObject({
+      level: "info",
+      message: "API stopped",
+    });
+    expect(entries).toContainEqual(
+      expect.objectContaining({ message: "Request ended", route: "/health" }),
+    );
+    expect(output.stderr).toBe("");
+  });
 
   it("stops with a clear error when the port is in use", async () => {
     const { server, port } = await occupyPort();
