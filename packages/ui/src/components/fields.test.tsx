@@ -6,6 +6,7 @@ import { I18nProvider } from "react-aria-components";
 import { expect, test, vi } from "vitest";
 import { ACCOUNTS } from "../test/constants/accounts.js";
 import { findAccessibilityProblems } from "../test/helpers/find-accessibility-problems.js";
+import { readDescription } from "../test/helpers/read-description.js";
 import { Checkbox } from "./checkbox.js";
 import { DateField } from "./date-field.js";
 import { SearchSelectField } from "./search-select-field.js";
@@ -15,15 +16,7 @@ import { TextField } from "./text-field.js";
 test("a text field reads out its help, then its error instead", () => {
   const field = { label: "Amount", value: "0", onChange: vi.fn() };
   const { rerender } = render(<TextField {...field} help="Leaves 0 owing" />);
-  const describe = () => {
-    const ids = screen
-      .getByLabelText("Amount")
-      .getAttribute("aria-describedby");
-    return (ids ?? "")
-      .split(" ")
-      .map((id) => document.getElementById(id)?.textContent)
-      .join("");
-  };
+  const describe = () => readDescription(screen.getByLabelText("Amount"));
   expect(describe()).toBe("Leaves 0 owing");
   rerender(
     <TextField {...field} help="Leaves 0 owing" error="Enter more than 0." />,
@@ -32,6 +25,50 @@ test("a text field reads out its help, then its error instead", () => {
   expect(screen.getByLabelText("Amount").getAttribute("aria-invalid")).toBe(
     "true",
   );
+});
+
+test("a password is hidden, typed by keyboard and named to password managers", async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <TextField
+      label="Password"
+      type="password"
+      autoComplete="current-password"
+      value=""
+      onChange={onChange}
+      isRequired
+      error="Enter your password."
+    />,
+  );
+  const field = screen.getByLabelText("Password");
+  await user.tab();
+  expect(document.activeElement).toBe(field);
+  await user.keyboard("a");
+  expect(onChange).toHaveBeenCalledWith("a");
+  expect(field.getAttribute("type")).toBe("password");
+  expect(field.getAttribute("autocomplete")).toBe("current-password");
+  expect(field.getAttribute("aria-required")).toBe("true");
+  expect(readDescription(field)).toBe("Enter your password.");
+});
+
+test.each([
+  ["a select", SelectField, "button"],
+  ["a search", SearchSelectField, "combobox"],
+] as const)("%s reads out its error", (_name, Field, role) => {
+  render(
+    <Field
+      label="Account"
+      options={ACCOUNTS}
+      value={null}
+      onChange={vi.fn()}
+      help="Type a name"
+      error="Choose an account."
+    />,
+  );
+  const [field] = screen.getAllByRole(role, { name: /Account/ });
+  if (!field) throw new Error("Missing the field");
+  expect(readDescription(field)).toBe("Choose an account.");
 });
 
 test("a checkbox changes with the space bar", async () => {

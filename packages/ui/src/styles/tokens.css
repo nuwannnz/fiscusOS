@@ -35,6 +35,7 @@
   --color-accent: light-dark(#4340e6, #9092ff);
   --color-accent-ink: light-dark(#3431c4, #bfc0ff);
   --color-accent-soft: light-dark(#ecebff, #2a2b55);
+  --color-focus: light-dark(#4340e6, #9092ff);
 
   /* Status: strong text on its soft pair */
   --color-positive: light-dark(#17663a, #82d9a6);

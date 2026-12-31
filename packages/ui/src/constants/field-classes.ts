@@ -15,3 +15,7 @@ export const FIELD_ICON_BUTTON =
 
 export const POPOVER =
   "rounded-menu border border-line-table bg-surface text-body text-ink shadow-overlay";
+
+/** An option or action in a popover. */
+export const LIST_ITEM =
+  "flex min-h-row cursor-pointer items-center gap-3 rounded-option px-2.5 no-underline -outline-offset-2 max-md:min-h-touch";

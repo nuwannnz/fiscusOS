@@ -157,7 +157,10 @@ export const EntryTable = ({
           />
         )}
         {error && (
-          <p id={errorId} className="px-2.5 py-1 text-label text-negative">
+          <p
+            id={errorId}
+            className="px-2.5 py-1 text-label whitespace-normal text-negative"
+          >
             {error}
           </p>
         )}

@@ -4,6 +4,7 @@ export const SECTIONS = [
   { id: "forms", label: "Forms", icon: "bills", href: "#forms" },
   { id: "money", label: "Money", icon: "reports", href: "#money" },
   { id: "basics", label: "Basics", icon: "home", href: "#basics" },
+  { id: "states", label: "States", icon: "settings", href: "#states" },
 ] as const;
 
 export const TABS = [

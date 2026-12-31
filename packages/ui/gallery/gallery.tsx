@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Button, SideMenu, ThemeButton, TopBar } from "../src/index.js";
 import { SECTIONS, TABS } from "./constants/samples.js";
 import { BasicsSection } from "./sections/basics-section.js";
+import { DisplayStatesSection } from "./sections/display-states-section.js";
 import { EntrySection } from "./sections/entry-section.js";
+import { FieldStatesSection } from "./sections/field-states-section.js";
 import { FormsSection } from "./sections/forms-section.js";
 import { MoneySection } from "./sections/money-section.js";
 import { TablesSection } from "./sections/tables-section.js";
@@ -43,6 +45,10 @@ export const Gallery = () => {
           </div>
           <div id="basics">
             <BasicsSection />
+          </div>
+          <div id="states" className="flex flex-col gap-3">
+            <FieldStatesSection />
+            <DisplayStatesSection />
           </div>
         </main>
       </div>

@@ -8,6 +8,8 @@ export interface NoticeProps {
   /** For a problem, say what to do next. */
   readonly children: ReactNode;
   readonly action?: ReactNode;
+  /** Interrupts a screen reader. Use it when something the person did has failed. */
+  readonly isUrgent?: boolean;
 }
 
 export const Notice = ({
@@ -15,9 +17,10 @@ export const Notice = ({
   title,
   children,
   action,
+  isUrgent = false,
 }: NoticeProps) => (
   <div
-    role="status"
+    role={isUrgent ? "alert" : "status"}
     className={joinClasses(
       "flex flex-col items-start gap-2 rounded-card px-5 py-4.5",
       NOTICE_TONES[tone].panel,

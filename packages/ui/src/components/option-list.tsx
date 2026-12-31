@@ -1,5 +1,5 @@
 import { ListBox, ListBoxItem, Popover } from "react-aria-components";
-import { POPOVER } from "../constants/field-classes.js";
+import { LIST_ITEM, POPOVER } from "../constants/field-classes.js";
 import { LABELS } from "../constants/labels.js";
 import { joinClasses } from "../helpers/join-classes.js";
 import { Icon } from "./icon.js";
@@ -30,7 +30,10 @@ export const OptionList = ({
         <ListBoxItem
           id={id}
           textValue={label}
-          className="flex min-h-row cursor-pointer items-center justify-between gap-3 rounded-option px-2.5 -outline-offset-2 data-focused:bg-accent-soft data-focused:text-accent-ink max-md:min-h-touch"
+          className={joinClasses(
+            LIST_ITEM,
+            "justify-between data-focused:bg-accent-soft data-focused:text-accent-ink",
+          )}
         >
           {({ isSelected }) => (
             <>

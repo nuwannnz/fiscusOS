@@ -43,7 +43,7 @@ export const SearchSelectField = ({
     <Group
       className={joinClasses(
         FIELD_CONTROL,
-        "flex items-center pr-1 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-accent",
+        "flex items-center pr-1 data-focus-within:outline-2 data-focus-within:outline-offset-2 data-focus-within:outline-focus",
       )}
     >
       <Input className="min-w-0 flex-1 self-stretch bg-transparent pl-2.75 outline-none" />
