@@ -1,0 +1,11 @@
+{
+  "name": "@fiscus-os/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "nx": {
+    "tags": [
+      "type:api"
+    ]
+  }
+}

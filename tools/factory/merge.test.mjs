@@ -51,6 +51,17 @@ test('squash merges the checked commit, closes the story, then starts the next o
   assert.deepEqual(others, []);
 });
 
+test('merges a story from any epic', async () => {
+  const branch = 'claude/story-e12-4';
+  const replies = {
+    ...setup({ story: { ...issue(4, 'approved'), title: 'E12-4. Story' } }),
+    [`pulls?state=open&base=develop&head=owner:${branch}&per_page=100`]: [pull()],
+  };
+  const { status, output, calls } = await runFactoryScript(folder, 'merge.mjs', { args: [branch], replies });
+  assert.equal(status, 0, output);
+  assert.match(calls, /PUT.*pulls\/50\/merge/);
+});
+
 const ignored = {
   'every PR until GitHub requires ci': { required: [] },
   'a draft': { pulls: [pull({ draft: true })] },
@@ -85,20 +96,12 @@ const held = {
   'a PR that names another story': [{ pulls: [pull({ body: 'Closes #5' })], story: issue(5, 'approved') }, /does not match/],
   'a story whose approval was withdrawn': [{ story: issue(4, 'factory: building') }, /not approved/],
   'a stopped story': [{ story: issue(4, 'approved', 'factory: stopped') }, /stopped/],
-  'a story outside the pilot epic': [
-    { story: { ...issue(4, 'approved'), title: 'E1-4. Story' }, branch: 'claude/story-e1-4' },
-    /only Epic 0/,
-  ],
 };
-for (const [name, [{ branch = SAMPLE_BRANCH, ...replies }, expected]] of Object.entries(held)) {
+for (const [name, [replies, expected]] of Object.entries(held)) {
   test(`asks the owner about ${name}, once`, async () => {
     const pulls = replies.pulls ?? [pull()];
-    const key = `pulls?state=open&base=develop&head=owner:${branch}&per_page=100`;
     const attempt = (labels) =>
-      runFactoryScript(folder, 'merge.mjs', {
-        args: [branch],
-        replies: { ...setup(replies), [key]: pulls.map((current) => ({ ...current, labels })) },
-      });
+      merge({ ...replies, pulls: pulls.map((current) => ({ ...current, labels })) });
     const first = await attempt([]);
     assert.equal(first.status, 0, first.output);
     assert.doesNotMatch(first.calls, /\/merge"/);

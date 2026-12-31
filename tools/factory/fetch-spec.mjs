@@ -1,7 +1,9 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { SPEC_FOLDER } from './constants/factory.mjs';
-import { branchName, findSpecProblems, normaliseText, storyId } from './helpers/spec.mjs';
+import { readPlannedFiles } from './helpers/plan.mjs';
+import { branchName, findSpecProblems, storyId } from './helpers/spec.mjs';
 import { readStory } from './helpers/stories.mjs';
+import { normaliseText, sectionBody, withoutSection } from './helpers/text.mjs';
 
 const refuse = (problems) => {
   console.error(['This story cannot be built:', ...problems.map((problem) => `- ${problem}`)].join('\n'));
@@ -17,6 +19,8 @@ if (problems.length > 0) refuse(problems);
 
 mkdirSync(SPEC_FOLDER, { recursive: true });
 writeFileSync(`${SPEC_FOLDER}/.gitignore`, '*\n');
-writeFileSync(`${SPEC_FOLDER}/spec.md`, `# ${story.title}\n\n${normaliseText(story.body)}\n`);
+const text = normaliseText(story.body);
+writeFileSync(`${SPEC_FOLDER}/spec.md`, `# ${story.title}\n\n${withoutSection(text, 'Plan')}\n`);
+writeFileSync(`${SPEC_FOLDER}/plan.md`, `# Plan for ${story.title}\n\n${sectionBody(text, 'Plan')}\n`);
 const id = storyId(story.title);
-console.log(JSON.stringify({ issue: story.number, story: id, branch: branchName(id) }));
+console.log(JSON.stringify({ issue: story.number, story: id, branch: branchName(id), files: readPlannedFiles(text) }));

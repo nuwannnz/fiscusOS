@@ -27,3 +27,14 @@ test("passes the PR title only through an environment variable", () => {
   assert.equal(uses.length, 1);
   assert.match(uses[0], /^\s+PR_TITLE: \$\{\{ [\w.]+ \}\}$/);
 });
+
+test("the upgrade check runs with the full history", () => {
+  assert.match(
+    workflow,
+    /\n {10}- name: upgrade check\n {12}command: pnpm test:upgrade\n {12}full_history: true\n/,
+  );
+  assert.match(
+    workflow,
+    /\n {2}check:\n(?: {4}.*\n|\n)*? {10}fetch-depth: \$\{\{ matrix\.full_history && '0' \|\| '1' \}\}\n(?: {2}.*\n|\n)*? {2}pull-request:/,
+  );
+});

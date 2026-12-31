@@ -8,21 +8,19 @@
 
 The factory turns an approved epic into pull requests. Each story is built by agents in its own cloud VM. People decide what to build and what to merge.
 
-Items marked **[P]** are proposals to confirm during the pilot.
-
 ## 1. Decisions
 
 | Area | Decision |
 |---|---|
 | Branches | `develop` is the default branch and receives every PR. `main` mirrors production. GitHub requires a PR for both, including from admins, and blocks force pushes and deletion |
-| Releases | The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` |
+| Releases | `pnpm release:prepare` creates the release branch, which reaches `develop` through a PR. The product owner merges a PR from `develop` to `main` with a merge commit, then tags `main` with `pnpm release:tag` |
 | Planning | GitHub holds the plan: milestones are epics, issues are stories, and a project board shows progress |
 | Release unit | One whole milestone, once every story in it is approved |
 | Start | The product owner adds `factory: go` to a story in the milestone. Each merge then starts the next story |
 | Isolation | One Claude Code cloud session, and so one VM, per story, started through a Claude routine. A story can also run locally, in its own git worktree |
 | Models | Opus plans and reviews. Sonnet writes code. Haiku makes mechanical edits only |
 | Review | A fresh agent that did not write the code |
-| Merging | The product owner merges until CI is required. Then Epic 0 PRs merge by themselves, except changes to the factory. From Epic 1, only low-risk PRs will, decided by file path |
+| Merging | The product owner merges until CI is required. Then story PRs in every epic merge by themselves, except changes to the factory |
 | Plan | Claude Pro, so one story at a time |
 
 ## 2. Planning on GitHub
@@ -61,7 +59,7 @@ When `ci` finishes on a story's PR, `tools/factory/merge.mjs` decides whether to
 It squash merges the PR if all of these are true. Otherwise it comments with the reason and adds `factory: your review`.
 
 - `ci` passed on the latest commit.
-- The PR closes an approved Epic 0 story that is not stopped, from that story's own branch.
+- The PR closes an approved story that is not stopped, from that story's own branch.
 - It does not change the factory: `.claude/`, `tools/factory/` or its workflows.
 - GitHub accepts the merge. It may refuse PRs that change workflow files such as `ci.yml`, because the Action's token cannot edit those.
 
@@ -75,8 +73,29 @@ If a PR merges but the next story does not start, run the Factory workflow from 
 
 New stories use the Story issue template.
 
+### Creating a story
+
+The plan comes before the spec. The `create-story` skill writes stories in this order, so that gaps and size problems are found before approval instead of during a build:
+
+1. It outlines the story: goal, scope, acceptance criteria and dependencies.
+2. The `story-planner` agent reviews the outline against the docs and the code. It plans the change, with the tests and the added and deleted lines of every file. If the total is over 250 changed lines, it splits the story into parts that each have their own goal and tests and leave `develop` working, and plans each part.
+3. The skill checks that every dependency is listed and will exist: other stories, packages, services, settings and secrets. New packages are listed as choices to approve, and stories that must come first become "Blocked by" links.
+4. It checks that the epic has at most 8 stories, counting closed ones. If the new stories do not fit, the product owner decides how to divide the epic.
+5. It writes the spec from the plan and copies the plan into the story. The same agent then checks the finished text against its plan, and `tools/factory/check-story.mjs` checks the sections and adds up the lines.
+6. It creates the issues without `approved`, adds them to the project board in Backlog, and reports the lines of each.
+
+The plan is part of the issue's text, so approving the story approves its plan. No story may go over 250 lines.
+
+### Reusing the plan
+
+The factory does not plan again, because two estimates of the same story differ, and a story could then pass when it is written and stop when it is built. When the story is built, the `planner` agent only checks the approved plan against the current code. It returns corrections for files that no longer match, and the workflow script replaces the lines of those files only. The builder gets the approved plan and the corrections. The reviewer gets only the spec, so that it judges the result and not whether the plan was followed.
+
+The script stops before building if corrections take the total over the limit. Once building starts, the estimate is not a cap: the builder finishes, and the PR compares the estimate with the actual lines. CI warns about any PR over 250 lines.
+
+### Approving a story
+
 - **Only the product owner approves a spec**, by adding `approved`. Agents never do. The factory ignores `approved` and `factory: go` if anyone but the repository owner added them, and refuses stories the owner did not write.
-- An open question or a **[P]** marker blocks approval.
+- An open question or a **[P]** marker blocks approval. So does a story without a plan, or with one over 250 lines.
 - Editing a story's text or title removes `approved`, so a changed spec is always approved again.
 - Issue comments are never treated as part of the spec.
 
@@ -88,14 +107,14 @@ A workflow script, `.claude/workflows/build-story.js`, controls the order, the r
 
 | Step | Agent | Model | Edit tools |
 |---|---|---|---|
-| Plan the change and list the tests | `planner` | Opus | No |
+| Check the approved plan against the current code | `planner` | Opus | No |
 | Write failing tests, then the code | `builder` | Sonnet | Yes |
 | Review against the spec, with fresh context, and run every check | `reviewer` | Opus | No |
 | Fix findings, at most 2 rounds | `builder`, started fresh | Sonnet, or Haiku if every finding is mechanical | Yes |
 
 A command that the spec requires to fail passes the review only if it does fail, and at least one ordinary check must also have run.
 
-The main session then opens the PR with the test evidence.
+The main session then opens the PR with the test evidence. The `story-planner` agent is not part of a build: it works only when stories are written.
 
 - **Agents are separated by permission and model, not by persona.** There are no backend, database or test specialists. Shared rules stay in `AGENTS.md`, which every agent reads. Add a specialist only if the pilot shows the same kind of mistake repeating.
 - **Keeping Opus out of the code.** The agent files withhold edit tools, and a hook rejects edits from anyone but `builder`. The hook applies only in factory sessions, so ordinary local work is unaffected. Shell commands can still write files, so this is a guardrail, not a guarantee.
@@ -117,7 +136,7 @@ The session stops and reports, instead of guessing, when:
 
 - the spec is ambiguous or conflicts with the architecture
 - findings remain after 2 fix rounds
-- the change will clearly exceed about 200 lines
+- the code has changed so much that the approved plan no longer works, or correcting it takes the story over 250 changed lines. The issue comment includes the corrections and the lines for each file
 - an agent fails or a usage limit is reached
 
 ## 5. Environment
@@ -145,18 +164,7 @@ The session stops and reports, instead of guessing, when:
 
 The token can only start this routine. The Action sends it an issue number and nothing else.
 
-## 6. After the pilot **[P]**
-
-- **Automatic merging from Epic 1.** The merge script also classifies the changed paths. Unknown paths count as high risk. Until that is built, every PR outside Epic 0 waits for the product owner.
-
-These always wait for the product owner:
-
-- `packages/db`, `packages/core`, `packages/logger`, and the `identity`, `ledger` and `audit` modules
-- migrations, dependencies, CI, lint and boundary rules
-- `.claude/`, `.github/`, `tools/factory/`, `docs/`, `AGENTS.md` and `CLAUDE.md`
-- changes to existing tests
-
-## 7. Evidence
+## 6. Evidence
 
 | Finding | Source | Strength |
 |---|---|---|
@@ -168,21 +176,21 @@ These always wait for the product owner:
 
 No study found shows that role specialists beat generic agents. The last row questions the Opus and Sonnet split for small stories, so the pilot should compare it with Opus alone on one story.
 
-## 8. Risks
+## 7. Risks
 
 | Risk | Response |
 |---|---|
 | GitHub requires a PR for `develop` and `main`, but does not yet require CI to pass, and an agent could still merge its own PR | Until E0-11, the product owner merges every PR. Then `ci` becomes a required check |
-| Epic 0 stories add checks to CI, so an agent could weaken one and still pass | The reviewer agent looks for this. Epic 0 has no customer data or accounting code, and every merge can be reverted |
+| Stories can change CI, tests, migrations and accounting code, and merge without a person reading them | The reviewer agent looks for weakened checks and broken guarantees. Nothing reaches `main` until the product owner merges the release PR, and every merge to `develop` can be reverted. Convert a PR to a draft to hold it |
 | Pro's limits run out mid-story | One story at a time; record usage in the pilot |
-| Agents weaken tests or checks to pass | The reviewer looks for this, and CI runs the checks independently. The product owner reviews such changes from Epic 1 |
+| Agents weaken tests or checks to pass | The reviewer looks for this, and CI runs the checks independently |
 | Agents' commits carry the product owner's GitHub identity, so a required approval could lock them out | Use a required check and manual merging instead |
 | Agents act on GitHub as the product owner, so an agent could add `approved` or `factory: go` | Their instructions forbid it, and GitHub's issue history shows every label change |
 | The repository is public, so anyone can open issues and comment | The factory builds only issues the owner wrote and approved, and does not take instructions from comments |
 | Routines and issue statuses are previews and may change | If routines change, stories can still be built locally. The board does not affect building |
 | Merges made with GitHub's default Actions token do not trigger other workflows, so `ci` does not run on `develop` after an automatic merge | The merge script starts the next story itself. Only one story is built at a time, so its PR was already tested against the latest `develop`, unless something else was merged meanwhile |
 
-## 9. Pilot
+## 8. Pilot
 
 Epic 0, starting with E0-1, E0-2, E0-3 and E0-11. CI comes early because it is the factory's main gate. Review the results before continuing.
 
@@ -197,7 +205,7 @@ Epic 0, starting with E0-1, E0-2, E0-3 and E0-11. CI comes early because it is t
 
 If workflows do not run in the cloud, the main session calls the same three agents in order.
 
-## 10. Open decisions
+## 9. Open decisions
 
 | # | Decision | Needed before |
 |---|---|---|

@@ -8,6 +8,10 @@ saveExact: true
 
 allowBuilds:
   nx: false
+  # Reports usage statistics for NestJS's OpenAPI package.
+  "@scarf/scarf": false
+  # Drizzle Kit's esbuild gets its binary from an optional dependency.
+  esbuild: false
   # Optional native builds under Testcontainers, not needed.
   cpu-features: false
   protobufjs: false

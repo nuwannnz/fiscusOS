@@ -25,16 +25,37 @@ services:
       # TCP, so that the temporary initialisation server is not healthy.
       test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
 
+  migrate:
+    <<: *app
+    working_dir: /workspace/packages/db
+    environment:
+      # Fixed, local-only values, as above.
+      DATABASE_ADMIN_URL: postgres://postgres:local-only@postgres:5432/postgres
+      DATABASE_MIGRATION_URL: postgres://fiscus_migration:local-only@postgres:5432/fiscus_os
+      DATABASE_APPLICATION_URL: postgres://fiscus_application:local-only@postgres:5432/fiscus_os
+      DATABASE_PLATFORM_URL: postgres://fiscus_platform:local-only@postgres:5432/fiscus_os
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - tsc --build && node dist/setup.js && node dist/migrate.js
+
   api:
     <<: *app
     working_dir: /workspace/apps/api
     environment:
       PORT: "3000"
+      # Fixed, local-only values, as above.
+      DATABASE_APPLICATION_URL: postgres://fiscus_application:local-only@postgres:5432/fiscus_os
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     command:
       - sh
       - -c
@@ -54,6 +75,18 @@ services:
         - action: sync
           path: ./apps/api
           target: /workspace/apps/api
+          initial_sync: true
+        - action: sync
+          path: ./packages/contracts
+          target: /workspace/packages/contracts
+          initial_sync: true
+        - action: sync
+          path: ./packages/db
+          target: /workspace/packages/db
+          initial_sync: true
+        - action: sync
+          path: ./packages/logger
+          target: /workspace/packages/logger
           initial_sync: true
         - action: rebuild
           path: ./pnpm-lock.yaml

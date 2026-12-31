@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798642053003,
+      "tag": "0000_revoke_public_schema_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798647373360,
+      "tag": "0001_set_role_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798649623890,
+      "tag": "0002_protect_tenant_tables",
+      "breakpoints": true
+    }
+  ]
+}

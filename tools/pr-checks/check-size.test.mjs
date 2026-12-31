@@ -20,23 +20,23 @@ const measure = async (context, change, seed = {}) => {
   return result.stdout;
 };
 
-test("200 changed lines give no warning", async (context) => {
+test("250 changed lines give no warning", async (context) => {
   const output = await measure(context, ({ write }) =>
-    write("app.txt", lines(200)),
+    write("app.txt", lines(250)),
   );
   assert.doesNotMatch(output, /::warning/);
-  assert.match(output, /^Changed lines: 200$/m);
+  assert.match(output, /^Changed lines: 250$/m);
 });
 
-test("201 changed lines, added plus deleted, give a warning with the count and still pass", async (context) => {
+test("251 changed lines, added plus deleted, give a warning with the count and still pass", async (context) => {
   const output = await measure(
     context,
-    ({ write }) => write("app.txt", lines(101, "new")),
-    { "app.txt": lines(100, "old") },
+    ({ write }) => write("app.txt", lines(126, "new")),
+    { "app.txt": lines(125, "old") },
   );
   assert.match(
     output,
-    /^::warning title=Large PR::This PR changes 201 lines\./,
+    /^::warning title=Large PR::This PR changes 251 lines\./,
   );
 });
 

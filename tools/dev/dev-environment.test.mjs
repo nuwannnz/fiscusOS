@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, rm, writeFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
 import {
+  API_STARTED_MESSAGE,
   CONFLICT_PROJECT,
   HEALTHY_MESSAGE,
   HOST_MARKER,
@@ -16,6 +17,7 @@ import {
   testEnvironment,
 } from "./helpers/compose.mjs";
 import { occupyPort } from "./helpers/find-free-port.mjs";
+import { waitFor } from "./helpers/wait-for.mjs";
 
 let env;
 let dev;
@@ -23,10 +25,30 @@ let dev;
 const readConfig = async () =>
   JSON.parse(await compose(env, "config", "--format", "json"));
 
-const query = async (sql) => {
+const query = async (sql, database = "postgres") => {
   const psql = ["psql", "--username=postgres", "--tuples-only", "--no-align"];
+  psql.push(`--dbname=${database}`);
   const args = ["exec", "-T", "postgres", ...psql, "--command", sql];
   return (await compose(env, ...args)).trim();
+};
+
+const assertMigrated = async () => {
+  const journal = new URL("packages/db/migrations/meta/_journal.json", ROOT);
+  const { entries } = JSON.parse(await readFile(journal, "utf8"));
+  const sql = "SELECT count(*) FROM drizzle.__drizzle_migrations";
+  assert.equal(await query(sql, "fiscus_os"), String(entries.length));
+};
+
+const checkHealth = () => fetch(`http://127.0.0.1:${env.API_PORT}/health`);
+
+const countApiStarts = async () => {
+  const logs = await compose(env, "logs", "--no-log-prefix", "api");
+  return logs.split(API_STARTED_MESSAGE).length - 1;
+};
+
+const waitForRestart = async (starts) => {
+  await waitFor(async () => (await countApiStarts()) > starts);
+  await waitFor(async () => (await checkHealth()).ok);
 };
 
 const removeProject = (projectEnv) =>
@@ -54,14 +76,26 @@ test("reports when all services are healthy", async () => {
   );
 });
 
+test("the database is migrated when pnpm dev reports healthy", async () => {
+  await assertMigrated();
+});
+
 test("starts services in order", async () => {
   const { services } = await readConfig();
+  assert.equal(
+    services.migrate?.depends_on.postgres.condition,
+    "service_healthy",
+  );
+  assert.equal(
+    services.api.depends_on.migrate?.condition,
+    "service_completed_successfully",
+  );
   assert.equal(services.api.depends_on.postgres.condition, "service_healthy");
   assert.equal(services.web.depends_on.api.condition, "service_healthy");
 });
 
 test("answers the API health check", async () => {
-  const response = await fetch(`http://127.0.0.1:${env.API_PORT}/health`);
+  const response = await checkHealth();
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { status: "ok" });
 });
@@ -79,7 +113,9 @@ test("runs Postgres 19", async () => {
 
 test("opens every port only to the local machine", async () => {
   const { services } = await readConfig();
-  const ports = Object.values(services).flatMap((service) => service.ports);
+  const ports = Object.values(services).flatMap(
+    (service) => service.ports ?? [],
+  );
   assert.deepEqual(
     ports.map((port) => port.host_ip),
     ["127.0.0.1", "127.0.0.1", "127.0.0.1"],
@@ -102,12 +138,53 @@ test("keeps host dependencies out of the containers", async () => {
   }
 });
 
+for (const name of ["contracts", "db", "logger"]) {
+  test(`restarts the API after a change in packages/${name}`, async () => {
+    const source = new URL(`packages/${name}/src/index.ts`, ROOT);
+    const original = await readFile(source, "utf8");
+    let starts = await countApiStarts();
+    try {
+      await writeFile(source, `${original}// Changed by the reload test.\n`);
+      await waitForRestart(starts);
+      starts = await countApiStarts();
+    } finally {
+      await writeFile(source, original);
+    }
+    // Otherwise the next package's test could count this restart as its own.
+    await waitForRestart(starts);
+  });
+}
+
 test("keeps Postgres data after stopping and starting", async () => {
   await query("CREATE TABLE kept (word text); INSERT INTO kept VALUES ('yes')");
   await stopDev(dev.process);
   await run(env, "pnpm", "dev:down");
   dev = await startDev(env);
   assert.equal(await query("SELECT word FROM kept"), "yes");
+});
+
+test("migrates a volume that existed before migrations", async () => {
+  await query("DROP DATABASE fiscus_os WITH (FORCE)");
+  await query(
+    "DROP ROLE fiscus_migration, fiscus_application, fiscus_platform",
+  );
+  await stopDev(dev.process);
+  await run(env, "pnpm", "dev:down");
+  dev = await startDev(env);
+  await assertMigrated();
+  assert.equal(await query("SELECT word FROM kept"), "yes");
+});
+
+// Leaves the main project broken, so no later test may use it.
+test("does not start the API when migrating fails", async () => {
+  await query("ALTER ROLE fiscus_migration CREATEDB");
+  await stopDev(dev.process);
+  await run(env, "pnpm", "dev:down");
+  await assert.rejects(startDev(env), /exited with code [1-9]/);
+  const args = ["ps", "--services", "--status", "running"];
+  const running = (await compose(env, ...args)).split("\n");
+  assert.ok(running.includes("postgres"));
+  assert.ok(!running.includes("api"));
 });
 
 test("names the port that is in use", async () => {

@@ -1,7 +1,9 @@
+import { applicationUrl } from "@fiscus-os/db";
 import { z } from "zod";
 import { MAX_PORT, PORT_EXPECTATION } from "./constants/port.js";
 
 export const configurationSchema = z.object({
+  DATABASE_APPLICATION_URL: applicationUrl,
   PORT: z
     .string({ error: PORT_EXPECTATION })
     .regex(/^[1-9]\d{0,4}$/, { error: PORT_EXPECTATION })

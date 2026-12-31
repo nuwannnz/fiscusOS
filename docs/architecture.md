@@ -24,7 +24,7 @@ Section 1 records the product owner's decisions. The later sections are the deta
 | Values | Concrete types, never raw numbers or strings, in domain and application code | Invalid or mixed-up values cannot exist |
 | Database | PostgreSQL, not swappable | Its constraints, triggers and row-level security (RLS) enforce the guarantees |
 | Data access | Drizzle | Close to SQL; suits an append-only ledger |
-| Backend framework | NestJS, at the edge only | Global guards allow deny-by-default permissions (AC-6) |
+| Backend framework | NestJS, at the edge only, which includes `contracts/nest` | Global guards allow deny-by-default permissions (AC-6) |
 | Frontend | React | |
 | UI | React Aria Components, Tailwind and our own design tokens | Accessibility and keyboard entry (UX-7, UX-8) |
 | Local development | Fully local, in Docker | |
@@ -45,7 +45,9 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | Nx | 24.2.1 |
 | Prettier | 3.10.3 |
 | NestJS | 12.7.6 |
+| `@nestjs/swagger`, which NestJS needs to generate OpenAPI | 12.2.0 |
 | Zod | 4.6.7 |
+| Pino, hidden inside `logger` | 10.4.0 |
 | PostgreSQL | 19 |
 | Drizzle ORM / Drizzle Kit | 0.45.4 / 0.31.11 |
 | `pg` driver | 8.23.1 |
@@ -64,7 +66,6 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 - **Drizzle stays on the stable 0.45 line** while 1.0 is a release candidate. Move to 1.0 once it is stable, before any real customer data.
 - **PostgreSQL 19** was not confirmed as generally available on Amazon RDS. Check before choosing production hosting.
 - **NestJS validates Zod schemas and generates OpenAPI from them natively**, so `nestjs-zod` is not needed.
-- **Still to verify during scaffolding:** Drizzle Kit migrations.
 
 ## 2. Repository layout
 
@@ -76,7 +77,7 @@ apps/
 packages/
   core/         Accounting engine, no runtime dependencies
   modules/      One package per business module
-  contracts/    API request and response schemas
+  contracts/    API request and response schemas; `contracts/nest` attaches them to NestJS routes
   db/           Drizzle schema, SQL migrations, unit of work
   ui/           Design system
   logger/       Structured logging and redaction
@@ -116,8 +117,8 @@ Rules, enforced by Nx tags and lint in CI:
 - A module uses another only through its public interface, never its tables or internals.
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
-- Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`.
-- Imports are denied by default: `contracts`, `db`, `ui`, `api` and `e2e` import no workspace package until the story that creates each one allows it.
+- Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`, and uses only the main entry point of `contracts`, never `contracts/nest`.
+- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`, `contracts` and `logger`.
 - Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:
@@ -227,7 +228,18 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - Sign-in first resolves the organisation from its URL or organisation field (AC-8), then runs in that organisation's context.
 - The "Forgot your organisation?" lookup is the only organisation-user query that crosses tenants. It returns only the organisations linked to an email address, and the result is only ever emailed to that address.
 - Support access uses the application role in a read-only transaction, after checking for a current grant.
-- A CI check fails if a tenant table lacks RLS or `org_id`.
+- A CI check inspects the migrated database. Every table in every schema except Postgres's own is a tenant table unless it is listed, with a reason, in `packages/db/src/test/constants/non-tenant-tables.ts`. It fails if a tenant table lacks a non-null `uuid` `org_id`, lacks enabled and forced RLS, has any policy other than the one below, has a foreign key to another tenant table that does not match `org_id` to `org_id`, or lets a runtime role truncate it, refer to it or add triggers to it. It also fails for a materialized view that is not listed.
+
+### The pattern for a tenant table
+
+- `org_id` has type `uuid`.
+- The migration that creates the table calls `protect_tenant_table()` once. It enables and forces RLS, and adds one policy for the application role, covering reads and writes. It grants no table privileges, so the same migration grants what the table needs.
+- The policy compares `org_id` with `current_org_id()`, which is empty when no organisation is set.
+- A key that another tenant table refers to includes `org_id`, as does the foreign key.
+- `TRUNCATE` is never granted, because it ignores RLS.
+- A view is created `WITH (security_invoker = true)`, so that it reads with the caller's permissions.
+- Each partition needs its own `protect_tenant_table()` call, because the parent's protection does not cover a partition that is queried directly.
+- Application code reaches tenant tables through `runForOrganisation` in `db`, which runs work in one transaction for one organisation.
 
 ## 8. Audit log
 
@@ -241,9 +253,24 @@ The organisation is the tenant. Every tenant table has `org_id`.
 
 - The web app uses only the public, versioned API (AI-4). There are no private endpoints.
 - Schemas in `contracts` validate requests, generate the OpenAPI document and type the web client.
-- Every route is denied unless it declares its required permission. Edition limits are checked in the same place (ED-2).
+- Each `/v1` route is described once, with `defineRoute` in `contracts`.
+- A controller method takes its method, path and success status from its description, with `Route` in `contracts/nest`. Controllers use `@Controller()` without a path, which would be put in front of the described one.
+- A query or body in a description refuses unlisted fields, and no part uses Zod's coercion, or `defineRoute` fails. A transform written by hand can still misread empty text, so review covers it.
+- A response in a description drops unlisted fields and never changes a value, or `defineRoute` fails. A custom check can change a value unnoticed, so review covers it.
+- `Route` checks the parameters and query together before the method runs, and refuses a request that does not match with 400. A route that describes no query refuses every query field. The method receives only the checked values, and a method that expects other types does not compile.
+- `Route` checks the body together with the parameters and query. It refuses a body that is not described, or in a format the API cannot read, with 400. An empty body counts as no body. The API must be created with NestJS's `rawBody` option, which shows that a body sent in chunks is empty.
+- `Route` checks every response against its description before sending it. Unlisted fields are removed, and a response that does not match fails with 500. A method whose result does not match does not compile.
+- A route is public or names the permission it needs. It says so with `access` in its description, or with `Access` from `contracts/nest` on a method without one.
+- Every route is refused unless it is public, before its input is checked. A route that needs a permission returns `not_signed_in` until the user signs in, and one that declares nothing returns `forbidden`. Edition limits are checked in the same place (ED-2).
+- A route is never registered directly with Express, where access is not checked, and CI fails if one is. NestJS middleware limited to one controller or HTTP method looks the same, so it fails too. Middleware that answers a request by itself, and a controller's method given to Express directly, cannot be detected, so review covers them.
+- CI fails if a route of the API declares no access, or is public without being in `apps/api/src/test/constants/public-routes.ts`, with a reason. The product owner reviews additions.
 - Permissions are read from the database on each request, so revocation is immediate (AC-5).
 - Errors have stable codes and say how to fix the problem (UX-5).
+- The error codes, each with its status and message, and the error format are in `contracts`. The format for clients accepts any code, so an older client can read a newer one.
+- A controller fails with `ApiError` from `contracts/nest`, which the API returns in the error format. A request that does not match its description fails with `invalid_request` and lists every invalid field, without repeating submitted values. Messages written by hand in a description must not repeat them either, so review covers it.
+- The API document is public, at `GET /v1/openapi.json`, and lists every described route. A schema that refers to itself must have a name, given with `.meta({ id })`, or two of them could overwrite each other in the document.
+- Every other failure has the same format. An unexpected one returns `internal_error`, which reveals nothing about its cause, and a response that fails after it has started is cut off. NestJS answers a file that fails by itself, so the first route that sends a file must handle that.
+- The API makes a random ID for every request and returns it in the `X-Request-Id` header. An ID sent by the caller is ignored.
 - The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library. See [design-system.md](design-system.md).
 - The design has a light and a dark theme that share the same token names. Tables have clear lines between cells, cards have soft edges, and table rows are compact (32px) by default.
 
@@ -302,13 +329,16 @@ Binding sessions to a device is not in the first release.
 
 `logger` is a self-contained package with its own small interface. The logging library is hidden inside it, so it can be replaced without changing callers. `core` and `domain` code never logs.
 
-- Logs are structured JSON written to standard output, so any host can collect them.
-- **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
-- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.
-- **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, names and financial amounts.
-- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON.
-- **Errors are cleaned.** Database errors can include row values and query parameters, so only safe fields are logged.
-- People and organisations appear by ID only. Every entry for a request carries its request ID.
+- Logs are structured JSON written to standard output, so any host can collect them. The API writes nothing else there: NestJS's own messages are off. If the API cannot start, it says why in plain text on standard error.
+- Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
+- **Log only what is chosen.** Each request leaves one entry with a fixed list of safe fields: request ID, method, route, status, duration in milliseconds, and the user and organisation IDs once known. A status of 500 or above is logged as an error. Bodies, headers and query strings are never logged.
+- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets. The route is left out if the request failed before one was found.
+- **Every failure leaves its cause.** A failure answered as `internal_error` also leaves one error entry, with the cleaned error. If the response was not completed, such as when the caller disconnects, the request entry has no status and is logged as information.
+- **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
+- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
+- **Errors are cleaned.** Messages can include row values, SQL and query parameters, so only the type, a Postgres or system code, the table and constraint of a Postgres error, the stack without its message, and the cause in the same form are logged.
+- **Logging never fails.** It never throws or ends the process. A value that cannot be read is written as `[UNREADABLE]`, and entries are lost if standard output keeps failing.
+- People and organisations appear by ID only. Every entry for a request carries its request ID, and the user and organisation IDs once they are known. The log context holds only these three, and a field cannot replace them.
 - Logs help with diagnosis and may be deleted. They never replace the audit log.
 
 ## 10. Testing
@@ -333,7 +363,7 @@ TDD is the default: write a failing test first.
 
 ### Local
 
-Docker Compose runs Postgres, the API and the web app, with live reload. No cloud account is needed. Playwright runs against the same Compose setup.
+Docker Compose runs Postgres, the API and the web app, with live reload. It sets up and migrates the database before the API starts. No cloud account is needed. Playwright runs against the same Compose setup.
 
 ### Hosted development
 
@@ -349,7 +379,9 @@ Real books require managed Postgres with point-in-time recovery, encryption, and
 
 ### Migrations
 
-Reviewed SQL migrations run as a separate step with the migration role, never from the application role. CI tests upgrades from the previous release (AI-13). Migrations never rewrite posted entries.
+Reviewed SQL migrations run as a separate step with the migration role, never from the application role. A setup step, using an administrator connection, creates the database and makes the migration role its owner. All pending migrations run in one transaction under an advisory lock, and there is no undo. Before applying any, the step compares the database's history with the files, and refuses if an applied migration was changed or removed, or a pending one is dated earlier than an applied one. CI tests upgrades from the previous release, the highest version tag (AI-13). Migrations never rewrite posted entries.
+
+Forced RLS also restricts the table owner, and tenant tables have no policy for it. A migration that changes tenant data therefore sees no rows unless it allows for this.
 
 ## 12. Open decisions
 
