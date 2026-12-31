@@ -1,5 +1,5 @@
 import { Route } from "@fiscus-os/contracts/nest";
-import { Controller, Get } from "@nestjs/common";
+import { Controller, Get, Post } from "@nestjs/common";
 import { SAMPLE } from "../constants/sample.js";
 import { createSample, readSample, removeSample } from "./sample-routes.js";
 
@@ -7,6 +7,11 @@ import { createSample, readSample, removeSample } from "./sample-routes.js";
 export class SampleController {
   @Get("plain")
   plain() {
+    return SAMPLE;
+  }
+
+  @Post("plain")
+  createPlain() {
     return SAMPLE;
   }
 

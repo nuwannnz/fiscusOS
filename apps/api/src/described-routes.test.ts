@@ -47,4 +47,11 @@ describe("described routes", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toStrictEqual(SAMPLE);
   });
+
+  it("keeps 201 for a POST without a description", async () => {
+    const response = await request("POST", "/plain");
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toStrictEqual(SAMPLE);
+  });
 });
