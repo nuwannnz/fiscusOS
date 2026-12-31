@@ -28,6 +28,7 @@ describe("a response description", () => {
 
   it.each([
     ["a transform", z.string().transform((text) => text.length)],
+    ["a transform on its own", z.transform((value) => value)],
     ["a pipe", z.string().pipe(z.string())],
     ["a preprocess", z.preprocess((value) => value, z.string())],
     ["a stringbool", z.stringbool()],
