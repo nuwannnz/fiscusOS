@@ -63,7 +63,9 @@ services:
       - -c
       - >-
         tsc --build &&
-        { tsc --project ../../packages/db --watch --preserveWatchOutput &
+        { tsc --project ../../packages/contracts --watch --preserveWatchOutput &
+        tsc --project ../../packages/db --watch --preserveWatchOutput &
+        tsc --project ../../packages/logger --watch --preserveWatchOutput &
         tsc --project . --watch --preserveWatchOutput &
         exec node --watch dist/main.js; }
     healthcheck:
@@ -80,8 +82,16 @@ services:
           target: /workspace/apps/api
           initial_sync: true
         - action: sync
+          path: ./packages/contracts
+          target: /workspace/packages/contracts
+          initial_sync: true
+        - action: sync
           path: ./packages/db
           target: /workspace/packages/db
+          initial_sync: true
+        - action: sync
+          path: ./packages/logger
+          target: /workspace/packages/logger
           initial_sync: true
         - action: rebuild
           path: ./pnpm-lock.yaml

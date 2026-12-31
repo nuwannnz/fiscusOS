@@ -45,7 +45,9 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | Nx | 24.2.1 |
 | Prettier | 3.10.3 |
 | NestJS | 12.7.6 |
+| `@nestjs/swagger`, which NestJS needs to generate OpenAPI | 12.2.0 |
 | Zod | 4.6.7 |
+| Pino, hidden inside `logger` | 10.4.0 |
 | PostgreSQL | 19 |
 | Drizzle ORM / Drizzle Kit | 0.45.4 / 0.31.11 |
 | `pg` driver | 8.23.1 |
@@ -115,7 +117,7 @@ Rules, enforced by Nx tags and lint in CI:
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
 - Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`, and uses only the main entry point of `contracts`, never `contracts/nest`.
-- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db` and `contracts`.
+- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`, `contracts` and `logger`.
 - Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:
@@ -257,9 +259,17 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - `Route` checks the parameters and query together before the method runs, and refuses a request that does not match with 400. A route that describes no query refuses every query field. The method receives only the checked values, and a method that expects other types does not compile.
 - `Route` checks the body together with the parameters and query. It refuses a body that is not described, or in a format the API cannot read, with 400. An empty body counts as no body. The API must be created with NestJS's `rawBody` option, which shows that a body sent in chunks is empty.
 - `Route` checks every response against its description before sending it. Unlisted fields are removed, and a response that does not match fails with 500. A method whose result does not match does not compile.
-- Every route is denied unless it declares its required permission. Edition limits are checked in the same place (ED-2).
+- A route is public or names the permission it needs. It says so with `access` in its description, or with `Access` from `contracts/nest` on a method without one.
+- Every route is refused unless it is public, before its input is checked. A route that needs a permission returns `not_signed_in` until the user signs in, and one that declares nothing returns `forbidden`. Edition limits are checked in the same place (ED-2).
+- A route is never registered directly with Express, where access is not checked, and CI fails if one is. NestJS middleware limited to one controller or HTTP method looks the same, so it fails too. Middleware that answers a request by itself, and a controller's method given to Express directly, cannot be detected, so review covers them.
+- CI fails if a route of the API declares no access, or is public without being in `apps/api/src/test/constants/public-routes.ts`, with a reason. The product owner reviews additions.
 - Permissions are read from the database on each request, so revocation is immediate (AC-5).
 - Errors have stable codes and say how to fix the problem (UX-5).
+- The error codes, each with its status and message, and the error format are in `contracts`. The format for clients accepts any code, so an older client can read a newer one.
+- A controller fails with `ApiError` from `contracts/nest`, which the API returns in the error format. A request that does not match its description fails with `invalid_request` and lists every invalid field, without repeating submitted values. Messages written by hand in a description must not repeat them either, so review covers it.
+- The API document is public, at `GET /v1/openapi.json`, and lists every described route. A schema that refers to itself must have a name, given with `.meta({ id })`, or two of them could overwrite each other in the document.
+- Every other failure has the same format. An unexpected one returns `internal_error`, which reveals nothing about its cause, and a response that fails after it has started is cut off. NestJS answers a file that fails by itself, so the first route that sends a file must handle that.
+- The API makes a random ID for every request and returns it in the `X-Request-Id` header. An ID sent by the caller is ignored.
 - The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library.
 
 ### Sessions and request security
@@ -317,13 +327,16 @@ Binding sessions to a device is not in the first release.
 
 `logger` is a self-contained package with its own small interface. The logging library is hidden inside it, so it can be replaced without changing callers. `core` and `domain` code never logs.
 
-- Logs are structured JSON written to standard output, so any host can collect them.
-- **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
-- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.
-- **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, names and financial amounts.
-- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON.
-- **Errors are cleaned.** Database errors can include row values and query parameters, so only safe fields are logged.
-- People and organisations appear by ID only. Every entry for a request carries its request ID.
+- Logs are structured JSON written to standard output, so any host can collect them. The API writes nothing else there: NestJS's own messages are off. If the API cannot start, it says why in plain text on standard error.
+- Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
+- **Log only what is chosen.** Each request leaves one entry with a fixed list of safe fields: request ID, method, route, status, duration in milliseconds, and the user and organisation IDs once known. A status of 500 or above is logged as an error. Bodies, headers and query strings are never logged.
+- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets. The route is left out if the request failed before one was found.
+- **Every failure leaves its cause.** A failure answered as `internal_error` also leaves one error entry, with the cleaned error. If the response was not completed, such as when the caller disconnects, the request entry has no status and is logged as information.
+- **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
+- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
+- **Errors are cleaned.** Messages can include row values, SQL and query parameters, so only the type, a Postgres or system code, the table and constraint of a Postgres error, the stack without its message, and the cause in the same form are logged.
+- **Logging never fails.** It never throws or ends the process. A value that cannot be read is written as `[UNREADABLE]`, and entries are lost if standard output keeps failing.
+- People and organisations appear by ID only. Every entry for a request carries its request ID, and the user and organisation IDs once they are known. The log context holds only these three, and a field cannot replace them.
 - Logs help with diagnosis and may be deleted. They never replace the audit log.
 
 ## 10. Testing

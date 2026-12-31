@@ -2,6 +2,7 @@ import { request } from "node:http";
 import { beforeAll, describe, expect, it } from "vitest";
 import { SAMPLE } from "./test/constants/sample.js";
 import { STARTUP_TIMEOUT_MS } from "./test/constants/startup.js";
+import { assertError } from "./test/helpers/assert-error.js";
 import { startSampleApi } from "./test/helpers/start-sample-api.js";
 
 describe("requests to described routes", () => {
@@ -46,17 +47,18 @@ describe("requests to described routes", () => {
     ["a missing query field", "samples/1", "query.page"],
     ["an invalid query field", "samples/1?page=two", "query.page"],
     ["a repeated query field", "samples/1?page=2&page=3", "query.page"],
-    ["an unlisted query field", "samples/1?page=2&extra=3", '"extra"'],
-    ["a field named __proto__", "samples/1?page=2&__proto__=3", '"__proto__"'],
+    ["an unlisted query field", "samples/1?page=2&extra=3", "query.extra"],
+    [
+      "a field named __proto__",
+      "samples/1?page=2&__proto__=3",
+      "query.__proto__",
+    ],
   ])("refuses %s without running the method", async (_name, path, named) => {
     const before = await countRuns();
 
     const response = await send("PUT", path, valid);
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      message: [expect.stringContaining(named)],
-    });
+    await assertError(response, "invalid_request", [named]);
     expect(await countRuns()).toStrictEqual(before);
   });
 
@@ -68,19 +70,24 @@ describe("requests to described routes", () => {
 
   it.each([
     ["a wrong body field", { name: 1 }, "body.name"],
-    ["an unlisted body field", { extra: 1 }, "body"],
-    ["an unlisted nested field", { owner: { name: "a", extra: 1 } }, "owner"],
-    ["an unlisted list item field", { tags: [{ name: "a", extra: 1 }] }, "0"],
+    ["an unlisted body field", { extra: 1 }, "body.extra"],
+    [
+      "an unlisted nested field",
+      { owner: { name: "a", extra: 1 } },
+      "body.owner.extra",
+    ],
+    [
+      "an unlisted list item field",
+      { tags: [{ name: "a", extra: 1 }] },
+      "body.tags.0.extra",
+    ],
   ])("refuses %s without running the method", async (_name, change, named) => {
     const before = await countRuns();
     const body = JSON.stringify({ ...SAMPLE, ...change });
 
     const response = await send("PUT", "samples/1?page=2", body);
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      message: [expect.stringContaining(named)],
-    });
+    await assertError(response, "invalid_request", [named]);
     expect(await countRuns()).toStrictEqual(before);
   });
 
@@ -92,10 +99,7 @@ describe("requests to described routes", () => {
 
     const response = await send("PUT", "samples/1?page=2", body);
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      message: [expect.stringMatching(/^body: /)],
-    });
+    await assertError(response, "invalid_request", ["body"]);
     expect(await countRuns()).toStrictEqual(before);
   });
 
@@ -104,10 +108,7 @@ describe("requests to described routes", () => {
 
     const response = await send("PUT", "samples/1", valid, "text/plain");
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      message: "The body is in a format that cannot be read",
-    });
+    await assertError(response, "invalid_request", []);
     expect(await countRuns()).toStrictEqual(before);
   });
 
@@ -145,16 +146,13 @@ describe("requests to described routes", () => {
   it("reports problems in all parts of a request together", async () => {
     const response = await send("PATCH", "samples/one?page=two", "{}");
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      message: [
-        expect.stringMatching(/^params\.id: /),
-        expect.stringMatching(/^query\.page: /),
-        expect.stringMatching(/^body\.name: /),
-        expect.stringMatching(/^body\.owner: /),
-        expect.stringMatching(/^body\.tags: /),
-      ],
-    });
+    await assertError(response, "invalid_request", [
+      "params.id",
+      "query.page",
+      "body.name",
+      "body.owner",
+      "body.tags",
+    ]);
   });
 
   it("passes converted and checked values to the method", async () => {

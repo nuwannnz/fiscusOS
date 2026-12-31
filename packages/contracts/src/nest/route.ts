@@ -9,6 +9,8 @@ import type {
   RouteInputs,
   RouteResult,
 } from "../route-description.js";
+import { Access } from "./access.js";
+import { documentRoute } from "./document-route.js";
 import { attachInputs } from "./helpers/attach-inputs.js";
 import { checkResponse } from "./helpers/check-response.js";
 
@@ -23,6 +25,8 @@ export const Route = <Description extends RouteDescription>(
     RequestMapping({ method: RequestMethod[route.method], path: route.path }),
     HttpCode(route.response ? 200 : 204),
     (target: object, key: string | symbol) => attachInputs(route, target, key),
+    documentRoute(route),
+    Access(route.access),
     ...(route.response ? [checkResponse(route, route.response)] : []),
   );
   return <Method extends RouteMethod<Description>>(

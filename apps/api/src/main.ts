@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { connectAsApplication } from "@fiscus-os/db";
+import { logger } from "@fiscus-os/logger";
 import { AppModule } from "./app.module.js";
 import { configurationSchema } from "./configuration/configuration-schema.js";
 import { readConfiguration } from "./configuration/helpers/read-configuration.js";
@@ -17,11 +18,13 @@ try {
   const stop = async () => {
     await app.close();
     await pool.end();
+    logger.info("API stopped");
   };
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
     process.once(signal, () => (stopping ??= stop()));
   }
   await app.listen(PORT);
+  logger.info("API started");
 } catch (error) {
   const reason = error instanceof Error ? error.message : String(error);
   console.error(`The API could not start: ${reason}`);

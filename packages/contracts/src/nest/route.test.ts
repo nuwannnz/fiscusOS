@@ -5,20 +5,22 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import { defineRoute } from "../define-route.js";
 import { numberFromText } from "../number-from-text.js";
-import { Route, type RouteMethod } from "./index.js";
+import { readAccess, Route, type RouteMethod } from "./index.js";
 
 const described = defineRoute({
   method: "GET",
   path: "/v1/contacts",
+  access: "public",
   response: z.object({ name: z.string() }),
 });
 
 type Described = RouteMethod<typeof described>;
-type Bare = RouteMethod<{ method: "DELETE"; path: string }>;
+type Bare = RouteMethod<{ method: "DELETE"; path: string; access: "public" }>;
 
 const withInputs = defineRoute({
   method: "PATCH",
   path: "/v1/contacts/:id",
+  access: "public",
   parameters: z.object({ id: numberFromText }),
   query: z.strictObject({ page: numberFromText }),
   body: z.strictObject({ name: z.string() }),
@@ -149,6 +151,19 @@ describe("the inputs of a described method", () => {
 
     expect(attach).not.toThrow();
   });
+});
+
+describe("the recorded access of a route", () => {
+  it.each(["public", { permission: "contacts.read" }] as const)(
+    "is the access of its description: %j",
+    (access) => {
+      const method = () => ({ name: "Ada" });
+
+      Route({ ...described, access })({}, "read", { value: method });
+
+      expect(readAccess(method)).toStrictEqual(access);
+    },
+  );
 });
 
 describe("the recorded inputs of a route", () => {

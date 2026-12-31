@@ -11,21 +11,47 @@ import type {
 const description = {
   method: "POST" as const,
   path: "/v1/contacts/:id",
+  access: { permission: "contacts.create" } as const,
   parameters: z.object({ id: numberFromText }),
   query: z.strictObject({ archived: z.stringbool() }),
   body: z.strictObject({ name: z.string().transform((name) => name.length) }),
   response: z.object({ createdAt: z.iso.datetime() }),
 };
 const full = defineRoute(description);
-const minimal = defineRoute({ method: "GET", path: "/v1/contacts" });
+const minimal = defineRoute({
+  method: "GET",
+  path: "/v1/contacts",
+  access: "public",
+});
 
 describe("defineRoute", () => {
   it("returns a description with every part", () => {
     expect(full).toBe(description);
   });
 
-  it("returns a description with only a method and a path", () => {
-    expect(minimal).toEqual({ method: "GET", path: "/v1/contacts" });
+  it("returns a description with only a method, a path and access", () => {
+    expect(minimal).toEqual({
+      method: "GET",
+      path: "/v1/contacts",
+      access: "public",
+    });
+  });
+
+  it("keeps the access of a description", () => {
+    expect(full.access).toStrictEqual({ permission: "contacts.create" });
+    expect(minimal.access).toBe("public");
+  });
+
+  it("does not compile without access, or with an empty permission", () => {
+    const route = { method: "GET", path: "/v1/contacts" } as const;
+    const define = () => {
+      // @ts-expect-error: nothing says who may use the route
+      defineRoute(route);
+      // @ts-expect-error: the permission has no name
+      defineRoute({ ...route, access: { permission: "" } });
+    };
+
+    expect(define).not.toThrow();
   });
 
   it("types what a caller sends, with a number for a numeric parameter", () => {
@@ -57,7 +83,12 @@ describe("defineRoute", () => {
 const definePath = (path: string, names: string[] = []) => {
   const shape = Object.fromEntries(names.map((name) => [name, z.string()]));
   return () =>
-    defineRoute({ method: "GET", path, parameters: z.object(shape) });
+    defineRoute({
+      method: "GET",
+      path,
+      access: "public",
+      parameters: z.object(shape),
+    });
 };
 
 describe("a path description", () => {
@@ -94,6 +125,7 @@ describe("a path description", () => {
       defineRoute({
         method: "GET",
         path: "/samples/:id",
+        access: "public",
         query: z.object({ page: z.coerce.number() }),
         response: z.strictObject({}),
       });

@@ -120,8 +120,8 @@ test("rejects inline import types and computed dynamic imports", () =>
 
 test("logger rejects core", () => rejects(LOGGER_FILE, "@fiscus-os/core"));
 
-test("api accepts db and rejects core", async () => {
-  await accepts(API_FILE, "@fiscus-os/db");
+test("api accepts db and logger and rejects core", async () => {
+  await accepts(API_FILE, "@fiscus-os/db", "@fiscus-os/logger");
   await rejects(API_FILE, "@fiscus-os/core");
 });
 
