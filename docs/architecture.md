@@ -259,7 +259,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - `Route` checks the body together with the parameters and query. It refuses a body that is not described, or in a format the API cannot read, with 400. An empty body counts as no body. The API must be created with NestJS's `rawBody` option, which shows that a body sent in chunks is empty.
 - `Route` checks every response against its description before sending it. Unlisted fields are removed, and a response that does not match fails with 500. A method whose result does not match does not compile.
 - A route is public or names the permission it needs. It says so with `access` in its description, or with `Access` from `contracts/nest` on a method without one.
-- Every route is denied unless it declares its required permission. Edition limits are checked in the same place (ED-2).
+- Every route is refused unless it is public, before its input is checked. A route that needs a permission returns `not_signed_in` until the user signs in, and one that declares nothing returns `forbidden`. Edition limits are checked in the same place (ED-2).
 - Permissions are read from the database on each request, so revocation is immediate (AC-5).
 - Errors have stable codes and say how to fix the problem (UX-5).
 - The error codes, each with its status and message, and the error format are in `contracts`. The format for clients accepts any code, so an older client can read a newer one.
