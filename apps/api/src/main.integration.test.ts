@@ -15,6 +15,7 @@ import {
   CRASH_WINDOW_MS,
   SHUTDOWN_TIMEOUT_MS,
 } from "./test/constants/startup.js";
+import { assertError } from "./test/helpers/assert-error.js";
 import { assertRefused } from "./test/helpers/assert-refused.js";
 import { findFreePort } from "./test/helpers/find-free-port.js";
 import { occupyPort } from "./test/helpers/occupy-port.js";
@@ -49,12 +50,22 @@ describe("API process with its database", () => {
     expect(await health.json()).toStrictEqual({ status: "ok" });
   });
 
-  it("returns 404 for an unknown route", async () => {
+  it("answers an unknown path in the error format", async () => {
     const { url } = await startHealthyApi(database.applicationUrl);
 
     const response = await fetch(`${url}/unknown`);
 
-    expect(response.status).toBe(404);
+    await assertError(response, "not_found");
+  });
+
+  it("serves its API document, which lists its own route and not /health", async () => {
+    const { url } = await startHealthyApi(database.applicationUrl);
+
+    const response = await fetch(`${url}/v1/openapi.json`);
+
+    expect(response.status).toBe(200);
+    const { paths } = (await response.json()) as { paths: object };
+    expect(Object.keys(paths)).toStrictEqual(["/v1/openapi.json"]);
   });
 
   it.each(["SIGTERM", "SIGINT"] as const)(

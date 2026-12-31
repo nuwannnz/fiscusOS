@@ -108,10 +108,7 @@ describe("requests to described routes", () => {
 
     const response = await send("PUT", "samples/1", valid, "text/plain");
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      message: "The body is in a format that cannot be read",
-    });
+    await assertError(response, "invalid_request", []);
     expect(await countRuns()).toStrictEqual(before);
   });
 

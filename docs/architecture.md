@@ -45,6 +45,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | Nx | 24.2.1 |
 | Prettier | 3.10.3 |
 | NestJS | 12.7.6 |
+| `@nestjs/swagger`, which NestJS needs to generate OpenAPI | 12.2.0 |
 | Zod | 4.6.7 |
 | PostgreSQL | 19 |
 | Drizzle ORM / Drizzle Kit | 0.45.4 / 0.31.11 |
@@ -257,11 +258,16 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - `Route` checks the parameters and query together before the method runs, and refuses a request that does not match with 400. A route that describes no query refuses every query field. The method receives only the checked values, and a method that expects other types does not compile.
 - `Route` checks the body together with the parameters and query. It refuses a body that is not described, or in a format the API cannot read, with 400. An empty body counts as no body. The API must be created with NestJS's `rawBody` option, which shows that a body sent in chunks is empty.
 - `Route` checks every response against its description before sending it. Unlisted fields are removed, and a response that does not match fails with 500. A method whose result does not match does not compile.
-- Every route is denied unless it declares its required permission. Edition limits are checked in the same place (ED-2).
+- A route is public or names the permission it needs. It says so with `access` in its description, or with `Access` from `contracts/nest` on a method without one.
+- Every route is refused unless it is public, before its input is checked. A route that needs a permission returns `not_signed_in` until the user signs in, and one that declares nothing returns `forbidden`. Edition limits are checked in the same place (ED-2).
+- A route is never registered directly with Express, where access is not checked, and CI fails if one is. NestJS middleware limited to one controller or HTTP method looks the same, so it fails too. Middleware that answers a request by itself, and a controller's method given to Express directly, cannot be detected, so review covers them.
+- CI fails if a route of the API declares no access, or is public without being in `apps/api/src/test/constants/public-routes.ts`, with a reason. The product owner reviews additions.
 - Permissions are read from the database on each request, so revocation is immediate (AC-5).
 - Errors have stable codes and say how to fix the problem (UX-5).
 - The error codes, each with its status and message, and the error format are in `contracts`. The format for clients accepts any code, so an older client can read a newer one.
 - A controller fails with `ApiError` from `contracts/nest`, which the API returns in the error format. A request that does not match its description fails with `invalid_request` and lists every invalid field, without repeating submitted values. Messages written by hand in a description must not repeat them either, so review covers it.
+- The API document is public, at `GET /v1/openapi.json`, and lists every described route. A schema that refers to itself must have a name, given with `.meta({ id })`, or two of them could overwrite each other in the document.
+- Every other failure has the same format. An unexpected one returns `internal_error`, which reveals nothing about its cause, and a response that fails after it has started is cut off. NestJS answers a file that fails by itself, so the first route that sends a file must handle that.
 - The API makes a random ID for every request and returns it in the `X-Request-Id` header. An ID sent by the caller is ignored.
 - The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library.
 

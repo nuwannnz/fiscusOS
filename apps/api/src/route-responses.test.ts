@@ -1,7 +1,8 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { SAMPLE } from "./test/constants/sample.js";
 import { SECRET } from "./test/constants/secret.js";
 import { STARTUP_TIMEOUT_MS } from "./test/constants/startup.js";
+import { assertError } from "./test/helpers/assert-error.js";
 import { startSampleApi } from "./test/helpers/start-sample-api.js";
 
 describe("responses of described routes", () => {
@@ -58,20 +59,9 @@ describe("responses of described routes", () => {
   ])(
     "fails with 500, without sending or printing the value, for %s",
     async (_name, value, path) => {
-      const printed = api.output.stderr.length;
-
       const response = await answer(value, "GET", path);
 
-      expect(response.status).toBe(500);
-      expect(await response.json()).toStrictEqual({
-        statusCode: 500,
-        message: "Internal server error",
-      });
-      await vi.waitFor(() =>
-        expect(api.output.stderr.slice(printed)).toContain(
-          `GET /v1/${path}: the response does not match its description`,
-        ),
-      );
+      await assertError(response, "internal_error");
       expect(api.output.stdout + api.output.stderr).not.toContain(SECRET);
     },
   );
