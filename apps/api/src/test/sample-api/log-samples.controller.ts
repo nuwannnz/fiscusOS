@@ -1,6 +1,7 @@
 import { Access } from "@fiscus-os/contracts/nest";
-import { logger } from "@fiscus-os/logger";
-import { Body, Controller, Post } from "@nestjs/common";
+import { addLogContext, logger } from "@fiscus-os/logger";
+import { Body, Controller, Get, Post } from "@nestjs/common";
+import { ORGANISATION_ID, USER_ID } from "../constants/log-samples.js";
 
 @Controller("log-samples")
 export class LogSamplesController {
@@ -16,5 +17,15 @@ export class LogSamplesController {
       await new Promise<void>((resolve) => (this.releaseFirst = resolve));
     }
     logger.info("Sample entry", { label });
+  }
+
+  @Post("links/:token")
+  @Access("public")
+  followLink() {}
+
+  @Get("identified")
+  @Access("public")
+  identify() {
+    addLogContext({ userId: USER_ID, organisationId: ORGANISATION_ID });
   }
 }

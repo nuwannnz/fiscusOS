@@ -329,8 +329,8 @@ Binding sessions to a device is not in the first release.
 
 - Logs are structured JSON written to standard output, so any host can collect them. The API writes nothing else there: NestJS's own messages are off. If the API cannot start, it says why in plain text on standard error.
 - Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
-- **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
-- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.
+- **Log only what is chosen.** Each request leaves one entry with a fixed list of safe fields: request ID, method, route, status, duration in milliseconds, and the user and organisation IDs once known. A status of 500 or above is logged as an error. Bodies, headers and query strings are never logged.
+- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets. The route is left out if the request failed before one was found.
 - **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
 - **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
 - **Errors are cleaned.** Messages can include row values, SQL and query parameters, so only the type, a Postgres or system code, the table and constraint of a Postgres error, the stack without its message, and the cause in the same form are logged.

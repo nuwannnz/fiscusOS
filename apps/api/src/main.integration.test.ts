@@ -108,6 +108,9 @@ describe("API process with its database", () => {
       level: "info",
       message: "API stopped",
     });
+    expect(entries).toContainEqual(
+      expect.objectContaining({ message: "Request ended", route: "/health" }),
+    );
     expect(output.stderr).toBe("");
   });
 
