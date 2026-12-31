@@ -227,6 +227,9 @@ importers:
 
   apps/api:
     dependencies:
+      '@fiscus-os/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@fiscus-os/db':
         specifier: workspace:*
         version: link:../../packages/db
@@ -295,6 +298,15 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@nestjs/common':
+        specifier: 12.7.6
+        version: 12.7.6(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@7.2.0)
+      reflect-metadata:
+        specifier: 0.2.2
+        version: 0.2.2
+      rxjs:
+        specifier: 7.8.2
+        version: 7.8.2
       zod:
         specifier: 4.6.7
         version: 4.6.7

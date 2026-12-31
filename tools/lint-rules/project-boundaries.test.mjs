@@ -33,8 +33,13 @@ test("web accepts core and rejects db and modules", async () => {
   );
 });
 
-test("api accepts db and rejects core and modules", async () => {
-  await assertSampleAccepted(API_FILE, 'import "@fiscus-os/db";');
+test("api accepts db and contracts, and rejects core and modules", async () => {
+  await assertSampleAccepted(
+    API_FILE,
+    'import "@fiscus-os/db";',
+    'import "@fiscus-os/contracts";',
+    'import "@fiscus-os/contracts/nest";',
+  );
   await rejects(
     API_FILE,
     'import "@fiscus-os/core";',
