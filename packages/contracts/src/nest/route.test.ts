@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import { defineRoute } from "../define-route.js";
+import { numberFromText } from "../number-from-text.js";
 import { Route, type RouteMethod } from "./index.js";
 
 const described = defineRoute({
@@ -11,6 +12,18 @@ const described = defineRoute({
 
 type Described = RouteMethod<typeof described>;
 type Bare = RouteMethod<{ method: "DELETE"; path: string }>;
+
+const withInputs = defineRoute({
+  method: "PATCH",
+  path: "/v1/contacts/:id",
+  parameters: z.object({ id: numberFromText }),
+  query: z.strictObject({ page: numberFromText }),
+  body: z.strictObject({ name: z.string() }),
+});
+
+type WithInputs = RouteMethod<typeof withInputs>;
+type Parameters = { id: number };
+type Query = { page: number };
 
 describe("a described method", () => {
   it("accepts a matching result, returned directly or as a promise", () => {
@@ -45,15 +58,49 @@ describe("a described method", () => {
     const attach = () => {
       // @ts-expect-error A required parameter would take unchecked input.
       Route(described)({}, "read", { value: (id: string) => ({ name: id }) });
-      // @ts-expect-error So would an optional or defaulted one.
       Route(described)({}, "read", {
+        // @ts-expect-error So would an optional or defaulted one.
         value: (id?: string) => ({ name: id ?? "Ada" }),
       });
-      // @ts-expect-error So would rest parameters.
       Route(described)({}, "read", {
+        // @ts-expect-error So would rest parameters.
         value: (...ids: string[]) => ({ name: ids.join() }),
       });
     };
+
+    expect(attach).not.toThrow();
+  });
+});
+
+describe("the inputs of a described method", () => {
+  it("accepts a method that uses all, some or none of them", () => {
+    expectTypeOf<
+      (inputs: { parameters: Parameters; query: Query }) => undefined
+    >().toExtend<WithInputs>();
+    expectTypeOf<
+      (inputs: { query: Query }) => undefined
+    >().toExtend<WithInputs>();
+    expectTypeOf<() => undefined>().toExtend<WithInputs>();
+  });
+
+  it("refuses a wrong type and an input that is not described", () => {
+    expectTypeOf<
+      (inputs: { query: { page: string } }) => undefined
+    >().not.toExtend<WithInputs>();
+    expectTypeOf<
+      (inputs: { body: { name: string } }) => undefined
+    >().not.toExtend<WithInputs>();
+    expectTypeOf<
+      (inputs: { query: Query }) => { name: string }
+    >().not.toExtend<Described>();
+  });
+
+  it("does not compile when attached to a method that expects another type", () => {
+    const attach = () =>
+      Route(withInputs)({}, "update", {
+        // @ts-expect-error The page is a number.
+        value: (_inputs: { query: { page: string } }): undefined => undefined,
+      });
 
     expect(attach).not.toThrow();
   });

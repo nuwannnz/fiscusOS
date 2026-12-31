@@ -4,11 +4,16 @@ import {
   RequestMapping,
   RequestMethod,
 } from "@nestjs/common";
-import type { RouteDescription, RouteResult } from "../route-description.js";
+import type {
+  RouteDescription,
+  RouteInputs,
+  RouteResult,
+} from "../route-description.js";
 import { checkResponse } from "./helpers/check-response.js";
 
-export type RouteMethod<Description extends RouteDescription> = () =>
-  RouteResult<Description> | Promise<RouteResult<Description>>;
+export type RouteMethod<Description extends RouteDescription> = (
+  inputs: Omit<RouteInputs<Description>, "body">,
+) => RouteResult<Description> | Promise<RouteResult<Description>>;
 
 export const Route = <Description extends RouteDescription>(
   route: Description,
@@ -21,7 +26,6 @@ export const Route = <Description extends RouteDescription>(
   return <Method extends RouteMethod<Description>>(
     target: object,
     key: string | symbol,
-    descriptor: TypedPropertyDescriptor<Method> &
-      (Parameters<Method> extends [] ? unknown : never),
+    descriptor: TypedPropertyDescriptor<Method>,
   ) => decorate(target, key, descriptor);
 };
