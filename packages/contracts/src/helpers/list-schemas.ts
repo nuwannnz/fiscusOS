@@ -3,7 +3,7 @@ import { z } from "zod";
 export function listSchemas(
   schema: z.core.$ZodType,
   seen = new Set<z.core.$ZodType>(),
-): z.core.$ZodType[] {
+): Set<z.core.$ZodType> {
   if (!seen.has(schema)) {
     seen.add(schema);
     const def: z.core.$ZodTypeDef = schema._zod.def;
@@ -16,5 +16,5 @@ export function listSchemas(
       if (child instanceof z.core.$ZodType) listSchemas(child, seen);
     }
   }
-  return [...seen];
+  return seen;
 }
