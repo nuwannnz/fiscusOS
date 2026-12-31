@@ -5,11 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { SAMPLE_SPEC } from './constants/sample-spec.mjs';
+import { PLANNED_ROW, SAMPLE_SPEC } from './constants/sample-spec.mjs';
 import { findPlanProblems, readPlannedFiles } from './helpers/plan.mjs';
 
-const FIRST_ROW = '| `a.ts` | Add it | 30 | 10 |';
-const withRow = (row) => SAMPLE_SPEC.replace(FIRST_ROW, row);
+const withRow = (row) => SAMPLE_SPEC.replace(PLANNED_ROW, row);
 
 test('reads the lines of each planned file', () => {
   assert.deepEqual(readPlannedFiles(SAMPLE_SPEC), [
