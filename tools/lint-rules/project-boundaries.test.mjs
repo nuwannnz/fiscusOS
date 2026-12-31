@@ -2,6 +2,7 @@ import { test } from "node:test";
 import {
   API_FILE,
   APPLICATION_FILE,
+  CONTRACTS_FILE,
   CORE_FILE,
   RECEIVABLES_FILE,
   UNKNOWN_APP_FILE,
@@ -13,6 +14,15 @@ import { assertSampleAccepted } from "./helpers/assert-sample.mjs";
 
 test("core rejects another workspace package", () =>
   rejects(CORE_FILE, 'import "@fiscus-os/db";'));
+
+test("contracts rejects core and db", async () => {
+  await assertSampleAccepted(CONTRACTS_FILE, "export {};");
+  await rejects(
+    CONTRACTS_FILE,
+    'import "@fiscus-os/core";',
+    'import "@fiscus-os/db";',
+  );
+});
 
 test("web accepts core and rejects db and modules", async () => {
   await assertSampleAccepted(WEB_FILE, 'import "@fiscus-os/core";');
