@@ -41,13 +41,15 @@ The app also needs the `@tailwindcss/vite` plugin. The theme follows the device 
 | Pick from a long list, such as accounts | `SearchSelectField` |
 | Show the amount a screen is about | `Figure`, then `MoneyBar` for its parts |
 | Say something needs attention | `Notice` for the screen, `StatusChip` for a record, `error` on a field |
+| Say that something the person did has failed | `Notice` with `isUrgent` |
+| Offer several actions behind one button | `Menu` |
 | Ask before something hard to undo | `Dialog` |
 
 ## Rules
 
 - **Colour is never the only signal.** A status always has a word.
 - **Contrast is tested.** Text holds 4.5:1 and edges hold 3:1 in both themes. When you pair two colours in a new way, add the pair to the [contrast test](../packages/ui/src/test/constants/contrast-pairs.ts). A new colour must be in a pair, or listed there as decorative with a reason.
-- **Everything works by keyboard.** The focus ring is 2px of the `focus` colour. In a `DataTable`, arrow keys move by row and cell, and Space selects. In an `EntryTable`, Up and Down move within a column, and Enter in the last column goes to the next line or adds one.
+- **Everything works by keyboard.** The focus ring is 2px of the `focus` colour. In a `DataTable`, arrow keys move by row and cell, and Space selects. In an `EntryTable`, Up and Down move within a column, and Enter in the last column goes to the next line or adds one. In a `Menu`, arrow keys move, Enter selects and Escape closes.
 - **Rows are 32px, and controls are 34px.** On phones, buttons and fields are 44px.
 - **Mark less important columns `isWideOnly`**, so a table fits a phone. A table that is still too wide scrolls inside its card.
 - **Design for 1440 by 900 first**, then check 1366 by 768 and a phone.
@@ -55,4 +57,4 @@ The app also needs the `@tailwindcss/vite` plugin. The theme follows the device 
 
 ## Adding a component
 
-Write its test first, including `findAccessibilityProblems`, then add it and each of its states to the gallery, and export it from `src/index.ts`. A test fails if an exported component is not in the gallery. Words that a component supplies itself go in [`labels.ts`](../packages/ui/src/constants/labels.ts), so they can be translated.
+Write its test first, including `findAccessibilityProblems`, then add it and each of its states to the gallery, and export it from `src/index.ts`. A test fails if an exported component is not in the gallery. `pnpm e2e` checks the gallery in a browser, in both themes and at desktop and phone sizes. If the component opens over the page, add it to [`OVERLAYS`](../apps/e2e/src/constants/gallery.ts). Words that a component supplies itself go in [`labels.ts`](../packages/ui/src/constants/labels.ts), so they can be translated.

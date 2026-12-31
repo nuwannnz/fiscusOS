@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { GALLERY_ADDRESS, GALLERY_COMMAND } from "./src/constants/gallery.js";
 
 export default defineConfig({
   testDir: "src",
@@ -10,6 +11,7 @@ export default defineConfig({
   // A test that passes only on a retry must fail the run.
   retries: 0,
   failOnFlakyTests: true,
+  webServer: { command: GALLERY_COMMAND, url: GALLERY_ADDRESS },
   // Global setup sets the address.
   use: { baseURL: process.env.WEB_ADDRESS, trace: "retain-on-failure" },
   projects: [

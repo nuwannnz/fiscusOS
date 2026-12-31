@@ -26,6 +26,7 @@ test.each([
   "Text field states",
   "Choice field states",
   "Checkbox states",
+  "Menu",
   "Notices",
   "Statuses and tiles",
   "Icons",

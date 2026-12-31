@@ -19,6 +19,7 @@ export const ICONS = {
   remove: "M4 4l8 8M12 4l-8 8",
   check: "M3 8.5l3.2 3.2L13 4.8",
   mixed: "M4 8h8",
+  more: "M2.5 8a.5.5 0 1 0 1 0 .5.5 0 1 0-1 0M7.5 8a.5.5 0 1 0 1 0 .5.5 0 1 0-1 0M12.5 8a.5.5 0 1 0 1 0 .5.5 0 1 0-1 0",
   calendar: "M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v3M10.5 2v3",
   fold: "M2 3h12v10H2zM6 3v10",
   "light-theme":

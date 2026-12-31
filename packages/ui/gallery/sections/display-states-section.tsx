@@ -5,6 +5,7 @@ import {
   EntryTable,
   Icon,
   InitialsTile,
+  Menu,
   Notice,
   StatusChip,
   TextLink,
@@ -16,7 +17,7 @@ import {
   NOTICE_TONES,
   TILE_COLORS,
 } from "../../src/constants/tones.js";
-import { ENTRY_COLUMNS, ENTRY_LINES } from "../constants/states.js";
+import { ENTRY_COLUMNS, ENTRY_LINES, MENU_ITEMS } from "../constants/states.js";
 import { namesOf } from "../helpers/names-of.js";
 
 const ignore = () => undefined;
@@ -38,6 +39,19 @@ export const DisplayStatesSection = () => (
           </Button>
         </div>
       ))}
+    </Card>
+    <Card
+      title="Menu"
+      action={
+        <Menu
+          trigger={<Button icon="more" label="More actions" />}
+          items={MENU_ITEMS.map((item) =>
+            "href" in item ? item : { ...item, onSelect: ignore },
+          )}
+        />
+      }
+    >
+      <p>The button on the right opens a menu with every kind of item.</p>
     </Card>
     <Card title="Notices">
       {namesOf(NOTICE_TONES).map((tone) => (

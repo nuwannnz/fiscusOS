@@ -11,6 +11,7 @@ export * from "./components/icon.js";
 export * from "./components/initials-tile.js";
 export * from "./components/key-hint.js";
 export * from "./components/logo.js";
+export * from "./components/menu.js";
 export * from "./components/money-bar.js";
 export * from "./components/notice.js";
 export * from "./components/progress-bar.js";

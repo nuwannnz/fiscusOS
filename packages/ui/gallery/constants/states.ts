@@ -33,3 +33,10 @@ export const ENTRY_LINES = [
     errors: { debit: "Use digits, such as 12.00." },
   },
 ] as const;
+
+export const MENU_ITEMS = [
+  { id: "duplicate", label: "Duplicate", icon: "add" },
+  { id: "history", label: "See history", icon: "journals", href: "#states" },
+  { id: "send", label: "Send", isDisabled: true },
+  { id: "reverse", label: "Reverse entry", isDanger: true },
+] as const;
