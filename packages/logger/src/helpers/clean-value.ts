@@ -1,4 +1,5 @@
 import { REDACTED, UNREADABLE } from "../constants/placeholders.js";
+import { cleanError } from "./clean-error.js";
 import { describeType } from "./describe-type.js";
 import { isError } from "./is-error.js";
 import { isSensitiveName } from "./is-sensitive-name.js";
@@ -24,10 +25,13 @@ function cleanReadable(
   value: unknown,
   around: Set<object>,
 ): unknown {
+  if (isError(value)) {
+    return cleanError(value, around);
+  }
   if (name === "error") {
     return describeType(value);
   }
-  if (!isObject(value) || isError(value)) {
+  if (!isObject(value)) {
     return cleanContents(value, around);
   }
   return visitOnce(value, around, () =>
@@ -47,7 +51,7 @@ function convertToJson(name: string, value: object): unknown {
 
 function cleanContents(value: unknown, around: Set<object>): unknown {
   if (isError(value)) {
-    return describeType(value);
+    return cleanError(value, around);
   }
   if (typeof value === "function") {
     return undefined;

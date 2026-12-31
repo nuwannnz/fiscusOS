@@ -7,7 +7,7 @@ import { isError } from "./is-error.js";
 export function cleanFields(fields: LogFields = {}): LogFields {
   try {
     const named: LogFields = isError(fields) ? { error: fields } : fields;
-    const around = new Set<object>([fields]);
+    const around = new Set<object>([named]);
     return Object.fromEntries(
       Object.keys(named)
         .filter((name) => !RESERVED_NAMES.includes(name))
