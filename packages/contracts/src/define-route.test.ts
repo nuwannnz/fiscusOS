@@ -85,4 +85,20 @@ describe("a path description", () => {
   ])("accepts a path with %s", (_name, path, names) => {
     expect(definePath(path, names)).not.toThrow();
   });
+
+  it("names the route and every problem in its path, query and response", () => {
+    const define = () =>
+      defineRoute({
+        method: "GET",
+        path: "/samples/:id",
+        query: z.object({ page: z.coerce.number() }),
+        response: z.strictObject({}),
+      });
+
+    expect(define).toThrow(
+      new Error(
+        "GET /samples/:id: the path does not start with /v1/; the path names differ from the parameters; the query ignores unlisted fields; the query uses coercion; the response refuses unlisted fields",
+      ),
+    );
+  });
 });
