@@ -1,3 +1,6 @@
+import "reflect-metadata";
+import type { PipeTransform } from "@nestjs/common";
+import { ROUTE_ARGS_METADATA, RouteParamtypes } from "@nestjs/common/internal";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { z } from "zod";
 import { defineRoute } from "../define-route.js";
@@ -22,8 +25,8 @@ const withInputs = defineRoute({
 });
 
 type WithInputs = RouteMethod<typeof withInputs>;
-type Parameters = { id: number };
-type Query = { page: number };
+type ParameterValues = { id: number };
+type QueryValues = { page: number };
 
 describe("a described method", () => {
   it("accepts a matching result, returned directly or as a promise", () => {
@@ -75,10 +78,10 @@ describe("a described method", () => {
 describe("the inputs of a described method", () => {
   it("accepts a method that uses all, some or none of them", () => {
     expectTypeOf<
-      (inputs: { parameters: Parameters; query: Query }) => undefined
+      (inputs: { parameters: ParameterValues; query: QueryValues }) => undefined
     >().toExtend<WithInputs>();
     expectTypeOf<
-      (inputs: { query: Query }) => undefined
+      (inputs: { query: QueryValues }) => undefined
     >().toExtend<WithInputs>();
     expectTypeOf<() => undefined>().toExtend<WithInputs>();
   });
@@ -91,7 +94,7 @@ describe("the inputs of a described method", () => {
       (inputs: { body: { name: string } }) => undefined
     >().not.toExtend<WithInputs>();
     expectTypeOf<
-      (inputs: { query: Query }) => { name: string }
+      (inputs: { query: QueryValues }) => { name: string }
     >().not.toExtend<Described>();
   });
 
@@ -103,5 +106,37 @@ describe("the inputs of a described method", () => {
       });
 
     expect(attach).not.toThrow();
+  });
+});
+
+describe("the recorded inputs of a route", () => {
+  const record = (route: Parameters<typeof Route>[0]) => {
+    class Contacts {}
+    Route(route)(Contacts.prototype, "update", { value: () => undefined });
+    const recorded: Record<
+      string,
+      { index: number; schema?: unknown; pipes: PipeTransform[] }
+    > = Reflect.getMetadata(ROUTE_ARGS_METADATA, Contacts, "update");
+    return Object.entries(recorded)
+      .filter(([, input]) => input.index > 0)
+      .map(([name, input]) => ({ name, ...input }));
+  };
+
+  it("records the parameter and query schemas with NestJS's decorators", () => {
+    // NestJS names each by its own number for the part, then the position.
+    expect(record(withInputs)).toMatchObject([
+      { name: `${RouteParamtypes.PARAM}:1`, schema: withInputs.parameters },
+      { name: `${RouteParamtypes.QUERY}:2`, schema: withInputs.query },
+    ]);
+    expect(record(described)).toStrictEqual([]);
+  });
+
+  it("drops the values that those decorators read", () => {
+    const pipes = record(withInputs).flatMap((input) => input.pipes);
+
+    expect(pipes).toHaveLength(2);
+    for (const pipe of pipes) {
+      expect(pipe.transform("unchecked", { type: "query" })).toBeUndefined();
+    }
   });
 });
