@@ -1,12 +1,15 @@
 # fiscusOS: Initial Epics
 
-Status: approved, 2026-12-29. Epics 1 to 3 were regrouped into Epics 1 to 15 on 2026-12-30, with the same stories. Stories are GitHub issues, grouped by [milestone](https://github.com/nuwannnz/fiscusOS/milestones); these files hold each epic's goal and shared rules. Sources: [PRD](../PRD.md), [architecture](../architecture.md) and the product owner's outline.
+Status: approved, 2026-12-29. Epics 1 to 3 were regrouped into Epics 1 to 15 on 2026-12-30, with the same stories. Epic 2 was split into Epics 2, 16, 17 and 18 on 2026-12-31, so that each story fits in 250 lines. Stories are GitHub issues, grouped by [milestone](https://github.com/nuwannnz/fiscusOS/milestones); these files hold each epic's goal and shared rules. Sources: [PRD](../PRD.md), [architecture](../architecture.md) and the product owner's outline.
 
 | Epic | Outcome |
 |---|---|
 | [0. Project foundation](epic-0-project-foundation.md) | Clone, run, test and version the project |
 | [1. Database and tenant isolation](epic-1-database-and-tenant-isolation.md) | Tenant data is separated in the database, and CI keeps it that way |
-| [2. API foundation](epic-2-api-foundation.md) | Routes are typed, refused by default and logged safely |
+| [2. Described routes](epic-2-described-routes.md) | Every request and response is checked against its description |
+| [16. Safe errors and access](epic-16-safe-errors-and-access.md) | Failures reveal nothing, and routes are refused unless public |
+| [17. Safe logging](epic-17-safe-logging.md) | Any code can log, and sensitive values are removed |
+| [18. API request logs](epic-18-api-request-logs.md) | Every request can be traced |
 | [3. Design system](epic-3-design-system.md) | Screens can be built from shared, accessible components |
 | [4. Web foundation](epic-4-web-foundation.md) | One thin slice works from UI to database |
 | [5. Platform identity](epic-5-platform-identity.md) | A new deployment's first admin can sign in through the API |
@@ -21,7 +24,7 @@ Status: approved, 2026-12-29. Epics 1 to 3 were regrouped into Epics 1 to 15 on 
 | [14. Invitations](epic-14-invitations.md) | Owners and admins add users to their organisation |
 | [15. Changing access](epic-15-changing-access.md) | Roles can be changed and access revoked |
 
-Epics run in order, and so do stories unless they are independent.
+Epics run in the order of the table, and so do stories unless they are independent. Epics 16 to 18 come before Epic 3. They have higher numbers so that the later epics keep theirs.
 
 ## Rules
 
