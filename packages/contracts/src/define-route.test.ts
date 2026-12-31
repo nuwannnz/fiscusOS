@@ -12,8 +12,8 @@ const description = {
   method: "POST" as const,
   path: "/v1/contacts/:id",
   parameters: z.object({ id: numberFromText }),
-  query: z.object({ archived: z.stringbool() }),
-  body: z.object({ name: z.string().transform((name) => name.length) }),
+  query: z.strictObject({ archived: z.stringbool() }),
+  body: z.strictObject({ name: z.string().transform((name) => name.length) }),
   response: z.object({ createdAt: z.iso.datetime() }),
 };
 const full = defineRoute(description);
@@ -51,5 +51,38 @@ describe("defineRoute", () => {
     expectTypeOf<keyof RouteRequest<typeof minimal>>().toEqualTypeOf<never>();
     expectTypeOf<keyof RouteInputs<typeof minimal>>().toEqualTypeOf<never>();
     expectTypeOf<RouteResult<typeof minimal>>().toEqualTypeOf<undefined>();
+  });
+});
+
+const definePath = (path: string, names: string[] = []) => {
+  const shape = Object.fromEntries(names.map((name) => [name, z.string()]));
+  return () =>
+    defineRoute({ method: "GET", path, parameters: z.object(shape) });
+};
+
+describe("a path description", () => {
+  it.each(["/samples", "/v10/samples"])(
+    "refuses %s, without the prefix",
+    (path) => {
+      expect(definePath(path)).toThrow("the path does not start with /v1/");
+    },
+  );
+
+  it.each([
+    ["a missing", "/v1/samples/:id", []],
+    ["an undescribed", "/v1/samples", ["id"]],
+    ["a misspelled", "/v1/samples/:id", ["di"]],
+    ["a repeated", "/v1/samples/:id/lines/:id", ["id"]],
+  ])("refuses %s parameter", (_name, path, names) => {
+    expect(definePath(path, names)).toThrow(
+      "the path names differ from the parameters",
+    );
+  });
+
+  it.each([
+    ["several parameters", "/v1/samples/:id/lines/:line", ["line", "id"]],
+    ["a wildcard", "/v1/files/*file", ["file"]],
+  ])("accepts a path with %s", (_name, path, names) => {
+    expect(definePath(path, names)).not.toThrow();
   });
 });
