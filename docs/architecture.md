@@ -24,7 +24,7 @@ Section 1 records the product owner's decisions. The later sections are the deta
 | Values | Concrete types, never raw numbers or strings, in domain and application code | Invalid or mixed-up values cannot exist |
 | Database | PostgreSQL, not swappable | Its constraints, triggers and row-level security (RLS) enforce the guarantees |
 | Data access | Drizzle | Close to SQL; suits an append-only ledger |
-| Backend framework | NestJS, at the edge only | Global guards allow deny-by-default permissions (AC-6) |
+| Backend framework | NestJS, at the edge only, which includes `contracts/nest` | Global guards allow deny-by-default permissions (AC-6) |
 | Frontend | React | |
 | UI | React Aria Components, Tailwind and our own design tokens | Accessibility and keyboard entry (UX-7, UX-8) |
 | Local development | Fully local, in Docker | |
@@ -74,7 +74,7 @@ apps/
 packages/
   core/         Accounting engine, no runtime dependencies
   modules/      One package per business module
-  contracts/    API request and response schemas
+  contracts/    API request and response schemas; `contracts/nest` attaches them to NestJS routes
   db/           Drizzle schema, SQL migrations, unit of work
   ui/           Design system
   logger/       Structured logging and redaction
@@ -114,8 +114,8 @@ Rules, enforced by Nx tags and lint in CI:
 - A module uses another only through its public interface, never its tables or internals.
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
-- Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`.
-- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`.
+- Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`, and uses only the main entry point of `contracts`, never `contracts/nest`.
+- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db` and `contracts`.
 - Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:
@@ -251,6 +251,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - The web app uses only the public, versioned API (AI-4). There are no private endpoints.
 - Schemas in `contracts` validate requests, generate the OpenAPI document and type the web client.
 - Each `/v1` route is described once, with `defineRoute` in `contracts`.
+- A controller method takes its method, path and success status from its description, with `Route` in `contracts/nest`. Controllers use `@Controller()` without a path, which would be put in front of the described one.
 - A query or body in a description refuses unlisted fields, and no part uses Zod's coercion, or `defineRoute` fails. A transform written by hand can still misread empty text, so review covers it.
 - A response in a description drops unlisted fields and never changes a value, or `defineRoute` fails. A custom check can change a value unnoticed, so review covers it.
 - Every route is denied unless it declares its required permission. Edition limits are checked in the same place (ED-2).
