@@ -2,7 +2,7 @@
 
 The design system is the `ui` package, in `packages/ui`. It holds the design tokens and wraps [React Aria Components](https://react-aria.adobe.com/), styled with Tailwind. Application code uses `ui`, never React Aria directly.
 
-See every component, in both themes, with:
+See every component and state, in both themes, with:
 
 ```bash
 pnpm --filter @fiscus-os/ui gallery
@@ -55,4 +55,4 @@ The app also needs the `@tailwindcss/vite` plugin. The theme follows the device 
 
 ## Adding a component
 
-Write its test first, including `findAccessibilityProblems`, then add it to the gallery and to `src/index.ts`. Words that a component supplies itself go in [`labels.ts`](../packages/ui/src/constants/labels.ts), so they can be translated.
+Write its test first, including `findAccessibilityProblems`, then add it and each of its states to the gallery, and export it from `src/index.ts`. A test fails if an exported component is not in the gallery. Words that a component supplies itself go in [`labels.ts`](../packages/ui/src/constants/labels.ts), so they can be translated.
