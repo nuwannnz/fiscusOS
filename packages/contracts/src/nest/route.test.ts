@@ -164,11 +164,12 @@ describe("the recorded inputs of a route", () => {
       .map(([name, input]) => ({ name, ...input }));
   };
 
-  it("records the parameter and query schemas with NestJS's decorators", () => {
+  it("records the request schemas with NestJS's own decorators", () => {
     // NestJS names each by its own number for the part, then the position.
     expect(record(withInputs)).toMatchObject([
       { name: `${RouteParamtypes.PARAM}:1`, schema: withInputs.parameters },
       { name: `${RouteParamtypes.QUERY}:2`, schema: withInputs.query },
+      { name: `${RouteParamtypes.BODY}:3`, schema: withInputs.body },
     ]);
     expect(record(described)).toStrictEqual([]);
   });
@@ -176,7 +177,7 @@ describe("the recorded inputs of a route", () => {
   it("drops the values that those decorators read", () => {
     const pipes = record(withInputs).flatMap((input) => input.pipes);
 
-    expect(pipes).toHaveLength(2);
+    expect(pipes).toHaveLength(3);
     for (const pipe of pipes) {
       expect(pipe.transform("unchecked", { type: "query" })).toBeUndefined();
     }

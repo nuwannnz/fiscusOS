@@ -1,4 +1,5 @@
 import {
+  Body,
   createParamDecorator,
   type ExecutionContext,
   Param,
@@ -26,5 +27,8 @@ export const attachInputs = (
   }
   if (route.query) {
     Query({ schema: route.query, pipes })(target, key, 2);
+  }
+  if (route.body) {
+    Body({ schema: route.body, pipes })(target, key, 3);
   }
 };
