@@ -7,3 +7,5 @@ export const HOST_MARKER = new URL("node_modules/.host-only-marker", ROOT);
 export const API_STARTED_MESSAGE = "API started";
 export const RELOAD_DEADLINE_MILLISECONDS = 60 * 1000;
 export const RELOAD_POLL_MILLISECONDS = 500;
+// Saves at different points of a rebuild of packages/db.
+export const SAVE_DELAYS_MILLISECONDS = [200, 600, 800, 1100, 1500];
