@@ -25,9 +25,9 @@ Epics run in order, and so do stories unless they are independent.
 
 ## Rules
 
-- **One story is one PR of at most 1000 changed lines**, added plus deleted, including tests. Lockfiles and generated files do not count.
-- **One epic is at most 5 stories**, counting closed ones. Larger epics are split into several, each with its own outcome. Epic 0 was planned before this limit, and the product owner allowed 6 stories in Epic 2.
-- Every story is planned when it is created, with an estimate for each file, and split if the total is over 1000 lines. A higher limit needs the product owner's approval in the spec. Never drop tests to fit. See [creating a story](../software-factory.md#creating-a-story).
+- **One story is one PR of at most 250 changed lines**, added plus deleted, including tests. Lockfiles and generated files do not count.
+- **One epic is at most 8 stories**, counting closed ones. Larger epics are split into several, each with its own outcome. Epic 0 was planned before this limit.
+- Every story is planned before it is written, with the lines of each file, and split if the total is over 250. The plan is part of the story and the factory reuses it. Never drop tests to fit. See [creating a story](../software-factory.md#creating-a-story).
 - Each story's issue needs a full spec and the `approved` label before it is built. See [the software factory](../software-factory.md).
 - Each PR targets `develop` and leaves it working. Unfinished features are not reachable by users.
 

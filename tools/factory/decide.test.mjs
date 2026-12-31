@@ -59,6 +59,8 @@ const refusals = {
   'a story written by someone else': [{ isByOwner: false }, /#2: not written by the repository owner/],
   'an empty section': [{ body: SAMPLE_SPEC.replace('Works.', '') }, /#2: "Goal" is missing or empty/],
   'an issue without text': [{ body: null }, /#2: "Goal" is missing or empty/],
+  'a story without a plan': [{ body: SAMPLE_SPEC.replace('## Plan', '## Notes') }, /#2: "Plan" is missing or empty/],
+  'a plan over the line limit': [{ body: SAMPLE_SPEC.replace('| 30 |', '| 221 |') }, /#2: the plan changes 251 lines, over the limit of 250/],
   'an open question': [{ body: SAMPLE_SPEC.replace('None.', 'Which?') }, /#2: has open questions/],
   'a proposal marker': [{ body: `${SAMPLE_SPEC}**[P]**` }, /#2: has a \[P\] marker/],
   'a title without a story ID': [{ title: 'Something' }, /#2: the title must start with a story ID/],

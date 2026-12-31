@@ -36,9 +36,15 @@ What it leaves out, and where that belongs.
 
 Write "None." for any that do not apply.
 
-## Expected files
+## Plan
 
-- Paths that will probably change.
+The approach, the order of work, the tests to write first and the commands that prove it is done. The `story-planner` agent writes this, and the factory builds from it.
+
+| File | Change | Added | Deleted |
+|---|---|---:|---:|
+| `path/to/file.ts` | What changes in it | 0 | 0 |
+
+At most 250 lines in total. One file in each row, without lockfiles, generated files or a total.
 
 ## Choices to approve
 

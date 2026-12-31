@@ -1,6 +1,6 @@
 ---
 name: create-story
-description: Create, rewrite or split stories as GitHub issues, checking each one's implementation plan, dependencies and size first. Use whenever the user asks to write, add, detail, plan or split a story or an epic's stories.
+description: Create, rewrite or split stories as GitHub issues, planning each one before it is written, and splitting any over 250 changed lines. Use whenever the user asks to write, add, detail, plan or split a story or an epic's stories.
 argument-hint: "[what the story should do, or an issue number]"
 ---
 
@@ -8,44 +8,35 @@ argument-hint: "[what the story should do, or an issue number]"
 
 Epics are GitHub milestones and stories are issues. See `docs/software-factory.md` for the design and `docs/epics/README.md` for the rules.
 
-Two limits apply:
+Two limits apply, without exceptions:
 
-- **A story is at most 1000 changed lines**: added plus deleted, including tests, leaving out lockfiles and generated files.
-- **An epic is at most 5 stories**, counting closed ones.
+- **A story is at most 250 changed lines**: added plus deleted, including tests, leaving out lockfiles and generated files.
+- **An epic is at most 8 stories**, counting closed ones.
+
+The plan comes before the spec. It is part of the story, so the user approves both together, and the factory builds from it.
 
 Never add the `approved` or `factory: go` labels. Do not invent requirements: put anything undecided under "Open questions", or ask the user.
 
-## 1. Draft
+## 1. Outline
 
-Read the epic's file in `docs/epics/`, the PRD and architecture parts the story touches, and the epic's existing stories. Write the spec with the sections in `.github/ISSUE_TEMPLATE/story.md`. Do not create the issue yet.
+Read the epic's file in `docs/epics/`, the PRD and architecture parts the story touches, and the epic's existing stories. Outline each story: its goal, scope, acceptance criteria and dependencies. Do not write the spec yet.
 
-Fill in "Dependencies" from what the story uses, not from its place in the epic. Look for stories in every epic, not only this one.
+Find the dependencies from what the story uses, not from its place in the epic. Look for stories in every epic, not only this one.
 
 For an existing issue, start from its text. Do not change a story that is closed or labelled `factory: building`.
 
-## 2. Check the plan
+## 2. Plan
 
-Give the full draft to the `planner` agent. Say that it is a draft, and name the stories it depends on that are not built yet, so the planner treats their results as existing. Ask for the plan, everything the work depends on, and the per-file estimate. Add up its added and deleted lines yourself.
+Give the outline to a `story-planner` agent. The agent cannot read GitHub, so include the text of the stories it depends on that are not built yet, and the numbers and names of the epic's stories. It reviews the outline, plans the changes file by file, and splits the story if it is over 250 lines.
 
-This estimate only shows whether to split. The one that counts is made last, in step 5.
+- **Questions or conflicts:** answer them from the docs, or ask the user. Then send the answers to the same agent, so that it updates the plan.
+- **A split:** check that the parts together cover the whole outline, and that each has its own goal and tests and leaves `develop` working. If not, send it back.
 
-- **1000 lines or fewer:** continue.
-- **Over 1000 lines:** split the story, then plan every part again. Repeat until each part fits. If it cannot sensibly be split, ask the user to approve a higher limit, and record only that exception under "Choices to approve".
-- **Blocked for another reason:** fix the draft from the docs, or ask the user.
-
-Do not write a smaller line limit in a spec.
-
-Each part of a split must:
-
-- have its own goal, acceptance criteria and tests
-- leave `develop` working when merged alone
-- together with the others, cover everything in the original
-
-Never make a story fit by dropping tests, edge cases or acceptance criteria.
+Never make a story fit by dropping tests, edge cases or acceptance criteria, or by changing the planner's numbers.
 
 ## 3. Check the dependencies
 
-Compare the planner's list with the draft's "Dependencies" section, for every part if the story was split. Add what is missing and remove what is not needed. Then check each one:
+Check everything the planner listed, for every story:
 
 - **Stories:** the issue exists, and its spec or summary really provides what this story needs. If no story provides it, propose one to the user. Stories must not depend on each other in a circle, or on a later epic.
 - **Packages:** look for the package in the workspace's `package.json` files and `docs/architecture.md`. If it is in neither, confirm that it exists and is maintained, then list it under "Choices to approve".
@@ -61,21 +52,20 @@ Count the milestone's stories, open and closed, using milestone 2 as the example
 gh api --paginate "repos/{owner}/{repo}/issues?milestone=2&state=all&per_page=100" --jq '.[] | select(.pull_request | not) | "#\(.number) \(.state) \(.title)"'
 ```
 
-If the epic would have more than 5 stories with the new ones, stop. Propose how to divide it into epics that each have their own outcome, and let the user decide. Never merge stories past 1000 lines to fit.
+If the epic would have more than 8 stories with the new ones, stop. Propose how to divide it into epics that each have their own outcome, and let the user decide. Never merge stories past 250 lines to fit.
 
 If the epic is already over the limit, rewriting one of its stories without adding any is fine.
 
-## 5. Check the final size
+## 5. Write the story
 
-Do this last, once every other change to the text is made. Checks, tests and edge cases added after an estimate make it wrong, and the factory then stops the story.
+Write the spec from the plan, with the sections in `.github/ISSUE_TEMPLATE/story.md`. Copy the planner's plan into "Plan" unchanged, including its table.
 
-Give the exact text you will publish to a new `planner` agent for each story, including existing stories whose text you changed. Do not tell it the earlier estimate. Add up the lines yourself.
+Then check the finished text, because a test or criterion added after the plan makes the plan wrong:
 
-- **1000 lines or fewer:** publish that text unchanged. Only filling in issue numbers is allowed.
-- **Over 1000 lines:** go back to step 2 and split.
-- **Any other change to the text, however small:** repeat this step for that story.
+1. Give the exact text to the same `story-planner` agent, and ask it to check the spec against its plan. If the plan must change, copy the corrected plan in. If the story must be split, go back to step 3 with the parts.
+2. Save the text to a temporary file and run `node tools/factory/check-story.mjs <file>`. The factory makes the same checks. Fix what it reports, never by changing a number yourself.
 
-If the planner suggests wording that a builder does not need, leave the text alone and mention it in the report.
+Publish that text unchanged. Only filling in issue numbers is allowed. After any other change, repeat both checks.
 
 ## 6. Create the issues
 
@@ -107,4 +97,4 @@ gh issue list --milestone "<milestone title>" --limit 100 --json number,title,pr
 
 ## 7. Report
 
-List each story with its link, its estimate from step 5, what blocks it and any new packages. Say which stories were split and why, how many stories the epic now has, and any open questions. Remind the user that each story needs their approval.
+List each story with its link, the changed lines in its plan, what blocks it and any new packages. Say which stories were split and why, how many stories the epic now has, and any open questions. Remind the user that each story needs their approval.

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { MAX_CHANGED_LINES } from '../pr-checks/constants/pr-checks.mjs';
-import { built, passed, plan, planFile } from './constants/agent-replies.mjs';
+import { built, correction, passed, plan, plannedFile } from './constants/agent-replies.mjs';
 
 const source = readFileSync(new URL('../../.claude/workflows/build-story.js', import.meta.url), 'utf8');
 const AsyncFunction = (async () => {}).constructor;
@@ -10,7 +10,9 @@ const runScript = new AsyncFunction('agent', 'args', 'phase', 'log', source.repl
 
 const finding = (mechanical) => ({ ...passed, findings: [{ problem: 'Wrong', file: 'a.ts', mechanical }] });
 
-const run = async (replies, args = { story: 'E0-1', branch: 'claude/story-e0-1' }) => {
+const storyArgs = { story: 'E0-1', branch: 'claude/story-e0-1', files: [plannedFile] };
+
+const run = async (replies, args = storyArgs) => {
   const calls = [];
   const agent = async (prompt, options) => {
     calls.push({ prompt, role: options.agentType, model: options.model });
@@ -90,71 +92,69 @@ test('stops when any agent is blocked or fails', async () => {
   }
 });
 
-test('never shows the reviewer the plan, the estimate or the builder summary', async () => {
-  const { calls } = await run([plan, built, passed]);
-  assert.doesNotMatch(calls[2].prompt, /Add it|Added it|estimate|b\.ts|\b40\b/);
-});
-
-const sized = (files, approvedLines = 0) => ({ ...plan, files, approvedLines });
-const added = (lines) => ({ ...planFile, added: lines, deleted: 0 });
+const added = (file, lines) => ({ file, added: lines, deleted: 0 });
+const correct = (...corrections) => ({ ...plan, corrections });
+const runFiles = (files, replies) => run(replies, { ...storyArgs, files });
 
 test('uses the same limit as the PR size check', () => {
   assert.equal(Number(source.match(/const MAX_CHANGED_LINES = (\d+);/)?.[1]), MAX_CHANGED_LINES);
 });
 
+test('reuses the approved plan and its estimate', async () => {
+  const { result, calls } = await run([plan, built, passed]);
+  assert.equal(result.estimatedLines, 40);
+  assert.match(calls[0].prompt, /\.factory\/plan\.md/);
+  assert.match(calls[1].prompt, /\.factory\/plan\.md/);
+  assert.match(calls[1].prompt, /40 changed lines\. This is an estimate, not a cap\./);
+  assert.doesNotMatch(calls[1].prompt, /corrections/);
+});
+
+test('gives the builder the corrections, and replaces only the numbers of those files', async () => {
+  const files = [plannedFile, added('c.ts', 5)];
+  const { result, calls } = await runFiles(files, [correct({ ...correction, added: 50 }), built, passed]);
+  assert.equal(result.estimatedLines, 65);
+  assert.match(calls[1].prompt, /corrections/);
+  assert.match(calls[1].prompt, /Use the new helper/);
+  assert.match(calls[1].prompt, /b\.ts was renamed/);
+});
+
+test('counts a file that only the corrections add', async () => {
+  const { result } = await run([correct({ ...correction, file: 'new.ts' }), built, passed]);
+  assert.equal(result.estimatedLines, 80);
+});
+
+test('never shows the reviewer the plan, the corrections, the estimate or the builder summary', async () => {
+  const { calls } = await run([correct(correction), built, passed]);
+  assert.doesNotMatch(calls[2].prompt, /plan|new helper|Added it|estimate|b\.ts|\b40\b/i);
+});
+
 test('builds an estimate that is exactly at the limit', async () => {
-  const { result, calls } = await run([sized([added(600), added(400)]), built, passed]);
+  const { result } = await runFiles([added('a.ts', 150), added('b.ts', 100)], [plan, built, passed]);
   assert.equal(result.status, 'ready');
-  assert.equal(result.estimatedLines, 1000);
-  assert.match(calls[1].prompt, /1000 changed lines\. This is an estimate, not a cap\./);
+  assert.equal(result.estimatedLines, 250);
 });
 
-test('stops before building when the estimate is one line over, and returns the files', async () => {
-  const files = [added(600), added(401)];
-  const { result, calls } = await run([sized(files)]);
+test('stops before building when corrections take it one line over, and returns the files', async () => {
+  const files = [added('a.ts', 150), added('b.ts', 100)];
+  const { result, calls } = await runFiles(files, [correct({ ...correction, added: 150, deleted: 1 })]);
   assert.equal(result.status, 'blocked');
-  assert.match(result.reason, /1001.*1000/);
-  assert.equal(result.estimatedLines, 1001);
-  assert.equal(result.limit, 1000);
-  assert.deepEqual(result.files, files);
-  assert.equal(calls.length, 1);
-});
-
-test('counts deleted lines', async () => {
-  const { result } = await run([sized([{ ...planFile, added: 500, deleted: 501 }])]);
-  assert.equal(result.status, 'blocked');
-  assert.equal(result.estimatedLines, 1001);
-});
-
-test('honours a higher limit that the spec approves', async () => {
-  assert.equal((await run([sized([added(1500)], 1500), built, passed])).result.status, 'ready');
-  const { result } = await run([sized([added(1501)], 1500)]);
-  assert.equal(result.status, 'blocked');
-  assert.equal(result.limit, 1500);
-});
-
-test('does not let a smaller approved limit lower the limit', async () => {
-  const { result } = await run([sized([added(1000)], 400), built, passed]);
-  assert.equal(result.status, 'ready');
-});
-
-test('stops before building when there is no estimate', async () => {
-  const { result, calls } = await run([sized([])]);
-  assert.equal(result.status, 'blocked');
-  assert.match(result.reason, /no size estimate/);
+  assert.match(result.reason, /251.*250/);
+  assert.equal(result.estimatedLines, 251);
+  assert.equal(result.limit, 250);
+  assert.deepEqual(result.files, [{ file: 'a.ts', added: 150, deleted: 1 }, files[1]]);
   assert.equal(calls.length, 1);
 });
 
 test('keeps the estimate when the planner blocks', async () => {
-  const files = [added(1200)];
-  const { result } = await run([{ ...sized(files), blockedBy: 'Too big. Split it.' }]);
-  assert.equal(result.reason, 'Plan: Too big. Split it.');
-  assert.equal(result.estimatedLines, 1200);
-  assert.deepEqual(result.files, files);
+  const { result } = await run([{ ...plan, blockedBy: 'The code changed.' }]);
+  assert.equal(result.reason, 'Plan: The code changed.');
+  assert.deepEqual(result.corrections, []);
+  assert.equal(result.estimatedLines, 40);
 });
 
-test('refuses to run without a story and branch', async () => {
-  for (const args of [null, {}, { story: 'E0-1' }, { story: 'latest', branch: 'x' }]) {
+test('refuses to run without a story, a branch and its planned files', async () => {
+  const incomplete = [{ story: undefined }, { story: 'latest' }, { branch: undefined }, { files: undefined }, { files: [] }];
+  for (const args of [null, ...incomplete.map((missing) => ({ ...storyArgs, ...missing }))]) {
     const { result, calls } = await run([], args);
     assert.equal(result.status, 'blocked');
     assert.equal(calls.length, 0);
