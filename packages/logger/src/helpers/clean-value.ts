@@ -1,4 +1,4 @@
-import { REDACTED } from "../constants/placeholders.js";
+import { REDACTED, UNREADABLE } from "../constants/placeholders.js";
 import { describeType } from "./describe-type.js";
 import { isError } from "./is-error.js";
 import { isSensitiveName } from "./is-sensitive-name.js";
@@ -6,12 +6,24 @@ import { visitOnce } from "./visit-once.js";
 
 export function cleanValue(
   name: string,
-  value: unknown,
+  read: () => unknown,
   around: Set<object>,
 ): unknown {
   if (isSensitiveName(name)) {
     return REDACTED;
   }
+  try {
+    return cleanReadable(name, read(), around);
+  } catch {
+    return UNREADABLE;
+  }
+}
+
+function cleanReadable(
+  name: string,
+  value: unknown,
+  around: Set<object>,
+): unknown {
   if (name === "error") {
     return describeType(value);
   }
@@ -40,16 +52,22 @@ function cleanContents(value: unknown, around: Set<object>): unknown {
   if (typeof value === "function") {
     return undefined;
   }
+  if (typeof value === "bigint") {
+    return String(value);
+  }
   if (!isObject(value)) {
     return value;
   }
   if (Array.isArray(value)) {
-    return Array.from(value, (item) => cleanValue("", item, around));
+    return Array.from({ length: value.length }, (_item, index) =>
+      cleanValue("", () => value[index], around),
+    );
   }
+  const properties = value as Record<string, unknown>;
   return Object.fromEntries(
-    Object.entries(value).map(([name, inner]) => [
-      name,
-      cleanValue(name, inner, around),
+    Object.keys(properties).map((key) => [
+      key,
+      cleanValue(key, () => properties[key], around),
     ]),
   );
 }

@@ -334,6 +334,7 @@ Binding sessions to a device is not in the first release.
 - **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
 - **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
 - **Errors are cleaned.** Database errors can include row values and query parameters, so only safe fields are logged.
+- **Logging never fails.** It never throws or ends the process. A value that cannot be read is written as `[UNREADABLE]`, and entries are lost if standard output keeps failing.
 - People and organisations appear by ID only. Every entry for a request carries its request ID.
 - Logs help with diagnosis and may be deleted. They never replace the audit log.
 
