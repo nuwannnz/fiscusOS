@@ -254,6 +254,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - A controller method takes its method, path and success status from its description, with `Route` in `contracts/nest`. Controllers use `@Controller()` without a path, which would be put in front of the described one.
 - A query or body in a description refuses unlisted fields, and no part uses Zod's coercion, or `defineRoute` fails. A transform written by hand can still misread empty text, so review covers it.
 - A response in a description drops unlisted fields and never changes a value, or `defineRoute` fails. A custom check can change a value unnoticed, so review covers it.
+- `Route` checks every response against its description before sending it. Unlisted fields are removed, and a response that does not match fails with 500. A method whose result does not match does not compile.
 - Every route is denied unless it declares its required permission. Edition limits are checked in the same place (ED-2).
 - Permissions are read from the database on each request, so revocation is immediate (AC-5).
 - Errors have stable codes and say how to fix the problem (UX-5).
