@@ -40,4 +40,21 @@ describe("a described method", () => {
 
     expect(attach).not.toThrow();
   });
+
+  it("does not compile when attached to a method that takes arguments", () => {
+    const attach = () => {
+      // @ts-expect-error A required parameter would take unchecked input.
+      Route(described)({}, "read", { value: (id: string) => ({ name: id }) });
+      // @ts-expect-error So would an optional or defaulted one.
+      Route(described)({}, "read", {
+        value: (id?: string) => ({ name: id ?? "Ada" }),
+      });
+      // @ts-expect-error So would rest parameters.
+      Route(described)({}, "read", {
+        value: (...ids: string[]) => ({ name: ids.join() }),
+      });
+    };
+
+    expect(attach).not.toThrow();
+  });
 });
