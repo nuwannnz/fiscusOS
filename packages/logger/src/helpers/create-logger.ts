@@ -1,5 +1,5 @@
 import { pino } from "pino";
-import type { Logger } from "../logger.js";
+import type { LogFields, Logger } from "../logger.js";
 import { cleanFields } from "./clean-fields.js";
 
 export interface EntryOutput {
@@ -12,13 +12,22 @@ export function createLogger(output: EntryOutput): Logger {
       base: null,
       messageKey: "message",
       timestamp: pino.stdTimeFunctions.isoTime,
-      formatters: { level: (label) => ({ level: label }) },
+      formatters: {
+        level: (label) => ({ level: label }),
+        log: ({ fields }) => fields as Record<string, unknown>,
+      },
+      serializers: { err: (value) => value },
     },
     output,
   );
   return {
-    info: (message, fields) => library.info(cleanFields(fields), message),
-    warn: (message, fields) => library.warn(cleanFields(fields), message),
-    error: (message, fields) => library.error(cleanFields(fields), message),
+    info: (message, fields) => library.info(wrap(fields), message),
+    warn: (message, fields) => library.warn(wrap(fields), message),
+    error: (message, fields) => library.error(wrap(fields), message),
   };
+}
+
+// The library rewrites fields that look like a request, so it is given one field instead.
+function wrap(fields?: LogFields): { fields: LogFields } {
+  return { fields: cleanFields(fields) };
 }

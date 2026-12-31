@@ -90,11 +90,4 @@ describe("fields", () => {
   ])("logs a thrown %s only as its type", (type, error) => {
     expect(readFields({ error })).toEqual({ error: { type } });
   });
-
-  it("logs an object or array only as its type", () => {
-    expect(readFields({ line: { note: "private" }, notes: ["a"] })).toEqual({
-      line: { type: "object" },
-      notes: { type: "object" },
-    });
-  });
 });

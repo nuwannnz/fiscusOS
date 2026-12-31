@@ -331,8 +331,8 @@ Binding sessions to a device is not in the first release.
 - Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
 - **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
 - **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.
-- **Redaction is a second safeguard.** The logger removes sensitive fields, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found.
-- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON.
+- **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
+- **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
 - **Errors are cleaned.** Database errors can include row values and query parameters, so only safe fields are logged.
 - People and organisations appear by ID only. Every entry for a request carries its request ID.
 - Logs help with diagnosis and may be deleted. They never replace the audit log.

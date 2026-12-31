@@ -5,9 +5,10 @@ import { isError } from "./is-error.js";
 
 export function cleanFields(fields: LogFields = {}): LogFields {
   const named = isError(fields) ? { error: fields } : fields;
+  const around = new Set<object>([fields]);
   return Object.fromEntries(
     Object.entries(named)
       .filter(([name]) => !RESERVED_NAMES.includes(name))
-      .map(([name, value]) => [name, cleanValue(name, value)]),
+      .map(([name, value]) => [name, cleanValue(name, value, around)]),
   );
 }
