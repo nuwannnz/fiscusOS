@@ -3,6 +3,7 @@ import { expect, test } from "vitest";
 import * as ui from "../src/index.js";
 import { findAccessibilityProblems } from "../src/test/helpers/find-accessibility-problems.js";
 import { NOT_SHOWN } from "./constants/not-shown.js";
+import { STATE_CARDS } from "./constants/state-cards.js";
 import { Gallery } from "./gallery.js";
 
 const sources = Object.values(
@@ -21,23 +22,11 @@ test("every component in the package is in the gallery", () => {
   expect(missing).toEqual([]);
 });
 
-test.each([
-  "Buttons",
-  "Text field states",
-  "Choice field states",
-  "Checkbox states",
-  "Menu",
-  "Notices",
-  "Statuses and tiles",
-  "Icons",
-  "Table states",
-  "Entry table states",
-])("shows a card for %s", (title) => {
-  render(<Gallery />);
-  expect(screen.getByRole("region", { name: title })).toBeTruthy();
-});
-
-test("is accessible", async () => {
+test("shows a card for the states of each component, and is accessible", async () => {
   const { container } = render(<Gallery />);
+  const titles = screen
+    .getAllByRole("heading", { level: 2 })
+    .map((heading) => heading.textContent);
+  expect(titles).toEqual(expect.arrayContaining(STATE_CARDS));
   expect(await findAccessibilityProblems(container)).toEqual([]);
 });
