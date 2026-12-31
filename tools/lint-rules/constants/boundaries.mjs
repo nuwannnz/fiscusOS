@@ -13,7 +13,7 @@ export const ALLOWED_BY_KIND = {
   contracts: [],
   db: [],
   ui: [],
-  api: ["db"],
+  api: ["db", "contracts"],
   e2e: [],
   web: ["core", "contracts", "ui"],
   module: ["core", "db", "logger", "contracts", "module"],
