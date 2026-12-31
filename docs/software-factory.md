@@ -75,21 +75,27 @@ New stories use the Story issue template.
 
 ### Creating a story
 
-The `create-story` skill writes stories, so that size problems are found before approval instead of during a build:
+The plan comes before the spec. The `create-story` skill writes stories in this order, so that gaps and size problems are found before approval instead of during a build:
 
-1. It drafts the spec, and the `planner` agent plans it against the current code.
-2. The planner estimates the added and deleted lines of each file. If the total is over 1000 changed lines, the skill splits the story and plans each part again, until every part fits. A story goes over 1000 only if the product owner approves a higher limit in its spec.
-3. It checks that every dependency is listed and will exist: other stories, packages, services, settings and secrets. New packages are listed as choices to approve, and stories that must come first become "Blocked by" links.
-4. It checks that the epic has at most 5 stories, counting closed ones. If the new stories do not fit, the product owner decides how to divide the epic.
-5. It plans the final text of each story again with a new planner, and publishes that text unchanged. Any later edit to a story needs a new estimate, because added checks and tests make the old one wrong.
-6. It creates the issues without `approved`, adds them to the project board in Backlog, and reports each estimate.
+1. It outlines the story: goal, scope, acceptance criteria and dependencies.
+2. The `story-planner` agent reviews the outline against the docs and the code. It plans the change, with the tests and the added and deleted lines of every file. If the total is over 250 changed lines, it splits the story into parts that each have their own goal and tests and leave `develop` working, and plans each part.
+3. The skill checks that every dependency is listed and will exist: other stories, packages, services, settings and secrets. New packages are listed as choices to approve, and stories that must come first become "Blocked by" links.
+4. It checks that the epic has at most 8 stories, counting closed ones. If the new stories do not fit, the product owner decides how to divide the epic.
+5. It writes the spec from the plan and copies the plan into the story. The same agent then checks the finished text against its plan, and `tools/factory/check-story.mjs` checks the sections and adds up the lines.
+6. It creates the issues without `approved`, adds them to the project board in Backlog, and reports the lines of each.
 
-The estimate is a judgement, so the planner makes it again when the story is built. The workflow script adds up the files and stops before building if the total is over the limit, or there is no estimate. Once building starts, the estimate is not a cap: the builder finishes, and the PR compares the estimate with the actual lines.
+The plan is part of the issue's text, so approving the story approves its plan. No story may go over 250 lines.
+
+### Reusing the plan
+
+The factory does not plan again, because two estimates of the same story differ, and a story could then pass when it is written and stop when it is built. When the story is built, the `planner` agent only checks the approved plan against the current code. It returns corrections for files that no longer match, and the workflow script replaces the lines of those files only. The builder gets the approved plan and the corrections. The reviewer gets only the spec, so that it judges the result and not whether the plan was followed.
+
+The script stops before building if corrections take the total over the limit. Once building starts, the estimate is not a cap: the builder finishes, and the PR compares the estimate with the actual lines. CI warns about any PR over 250 lines.
 
 ### Approving a story
 
 - **Only the product owner approves a spec**, by adding `approved`. Agents never do. The factory ignores `approved` and `factory: go` if anyone but the repository owner added them, and refuses stories the owner did not write.
-- An open question or a **[P]** marker blocks approval.
+- An open question or a **[P]** marker blocks approval. So does a story without a plan, or with one over 250 lines.
 - Editing a story's text or title removes `approved`, so a changed spec is always approved again.
 - Issue comments are never treated as part of the spec.
 
@@ -101,14 +107,14 @@ A workflow script, `.claude/workflows/build-story.js`, controls the order, the r
 
 | Step | Agent | Model | Edit tools |
 |---|---|---|---|
-| Plan the change and list the tests | `planner` | Opus | No |
+| Check the approved plan against the current code | `planner` | Opus | No |
 | Write failing tests, then the code | `builder` | Sonnet | Yes |
 | Review against the spec, with fresh context, and run every check | `reviewer` | Opus | No |
 | Fix findings, at most 2 rounds | `builder`, started fresh | Sonnet, or Haiku if every finding is mechanical | Yes |
 
 A command that the spec requires to fail passes the review only if it does fail, and at least one ordinary check must also have run.
 
-The main session then opens the PR with the test evidence.
+The main session then opens the PR with the test evidence. The `story-planner` agent is not part of a build: it works only when stories are written.
 
 - **Agents are separated by permission and model, not by persona.** There are no backend, database or test specialists. Shared rules stay in `AGENTS.md`, which every agent reads. Add a specialist only if the pilot shows the same kind of mistake repeating.
 - **Keeping Opus out of the code.** The agent files withhold edit tools, and a hook rejects edits from anyone but `builder`. The hook applies only in factory sessions, so ordinary local work is unaffected. Shell commands can still write files, so this is a guardrail, not a guarantee.
@@ -130,8 +136,7 @@ The session stops and reports, instead of guessing, when:
 
 - the spec is ambiguous or conflicts with the architecture
 - findings remain after 2 fix rounds
-- at planning, the estimate is over 1000 changed lines, or over a higher limit the spec approves, because the story grew or the code changed since it was created. The issue comment includes the estimate for each file
-- the plan has no estimate
+- the code has changed so much that the approved plan no longer works, or correcting it takes the story over 250 changed lines. The issue comment includes the corrections and the lines for each file
 - an agent fails or a usage limit is reached
 
 ## 5. Environment

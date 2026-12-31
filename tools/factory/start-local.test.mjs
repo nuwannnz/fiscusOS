@@ -7,7 +7,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { SAMPLE_SPEC } from './constants/sample-spec.mjs';
 
-const factoryFolder = fileURLToPath(new URL('.', import.meta.url));
+const toolsFolder = fileURLToPath(new URL('..', import.meta.url));
 let folder;
 let repository;
 let bin;
@@ -60,7 +60,9 @@ beforeEach(() => {
   git('config', 'user.email', 'test@example.com');
   git('config', 'commit.gpgsign', 'false');
   mkdirSync(join(repository, 'tools'));
-  cpSync(factoryFolder, join(repository, 'tools/factory'), { recursive: true });
+  for (const tool of ['factory', 'pr-checks']) {
+    cpSync(join(toolsFolder, tool), join(repository, 'tools', tool), { recursive: true });
+  }
   git('add', '-A');
   git('commit', '-m', 'chore: start');
   execFileSync('git', ['clone', '--quiet', '--bare', repository, join(folder, 'origin.git')]);

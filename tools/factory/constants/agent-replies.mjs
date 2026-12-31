@@ -1,5 +1,6 @@
-export const planFile = { file: 'a.ts', added: 30, deleted: 10, basis: 'b.ts is 40 lines' };
-export const plan = { blockedBy: '', plan: 'Add it.', files: [planFile], approvedLines: 0 };
+export const plannedFile = { file: 'a.ts', added: 30, deleted: 10 };
+export const plan = { blockedBy: '', corrections: [] };
+export const correction = { ...plannedFile, change: 'Use the new helper', reason: 'b.ts was renamed' };
 export const built = { blockedBy: '', summary: 'Added it.' };
 export const passed = {
   blockedBy: '',

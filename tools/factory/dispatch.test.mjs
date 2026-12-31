@@ -101,12 +101,24 @@ test('checking changes nothing and names the next story', async () => {
   assert.equal(requests.length, 0);
 });
 
-test('saves an approved spec and names its story and branch', async () => {
+test('saves an approved spec and its plan apart, and names its story, branch and files', async () => {
   setIssues(issue(1, 'approved'));
   const { status, output } = await run('fetch-spec.mjs', ['1']);
   assert.equal(status, 0, output);
-  assert.match(readFileSync(join(folder, '.factory/spec.md'), 'utf8'), /^# E0-1\. Story\n\n## Goal/);
-  assert.match(output, /"story":"E0-1","branch":"claude\/story-e0-1"/);
+  const spec = readFileSync(join(folder, '.factory/spec.md'), 'utf8');
+  assert.match(spec, /^# E0-1\. Story\n\n## Goal/);
+  assert.match(spec, /## Tests\n\n- one\n\n## Open questions\n\nNone\.\n$/);
+  assert.doesNotMatch(spec, /Plan|a\.ts/);
+  assert.match(readFileSync(join(folder, '.factory/plan.md'), 'utf8'), /^# Plan for E0-1\. Story\n\nAdd it, tests first\.[^]*`a\.test\.ts`/);
+  assert.deepEqual(JSON.parse(output), {
+    issue: 1,
+    story: 'E0-1',
+    branch: 'claude/story-e0-1',
+    files: [
+      { file: 'a.ts', added: 30, deleted: 10 },
+      { file: 'a.test.ts', added: 20, deleted: 0 },
+    ],
+  });
 });
 
 test('refuses to save a spec that is not approved, or an invalid issue number', async () => {
