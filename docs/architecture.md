@@ -335,7 +335,7 @@ Binding sessions to a device is not in the first release.
 - **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
 - **Errors are cleaned.** Messages can include row values, SQL and query parameters, so only the type, a Postgres or system code, the table and constraint of a Postgres error, the stack without its message, and the cause in the same form are logged.
 - **Logging never fails.** It never throws or ends the process. A value that cannot be read is written as `[UNREADABLE]`, and entries are lost if standard output keeps failing.
-- People and organisations appear by ID only. Every entry for a request carries its request ID.
+- People and organisations appear by ID only. Every entry for a request carries its request ID, and the user and organisation IDs once they are known. The log context holds only these three, and a field cannot replace them.
 - Logs help with diagnosis and may be deleted. They never replace the audit log.
 
 ## 10. Testing

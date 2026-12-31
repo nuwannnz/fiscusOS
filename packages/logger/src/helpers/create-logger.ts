@@ -1,4 +1,5 @@
 import { pino } from "pino";
+import { readLogContext } from "../log-context.js";
 import type { LogFields, Logger } from "../logger.js";
 import { cleanFields } from "./clean-fields.js";
 
@@ -29,5 +30,5 @@ export function createLogger(output: EntryOutput): Logger {
 
 // The library rewrites fields that look like a request, so it is given one field instead.
 function wrap(fields?: LogFields): { fields: LogFields } {
-  return { fields: cleanFields(fields) };
+  return { fields: { ...cleanFields(fields), ...readLogContext() } };
 }
