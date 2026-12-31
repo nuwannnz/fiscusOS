@@ -47,6 +47,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | NestJS | 12.7.6 |
 | `@nestjs/swagger`, which NestJS needs to generate OpenAPI | 12.2.0 |
 | Zod | 4.6.7 |
+| Pino, hidden inside `logger` | 10.4.0 |
 | PostgreSQL | 19 |
 | Drizzle ORM / Drizzle Kit | 0.45.4 / 0.31.11 |
 | `pg` driver | 8.23.1 |
@@ -327,6 +328,7 @@ Binding sessions to a device is not in the first release.
 `logger` is a self-contained package with its own small interface. The logging library is hidden inside it, so it can be replaced without changing callers. `core` and `domain` code never logs.
 
 - Logs are structured JSON written to standard output, so any host can collect them.
+- Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
 - **Log only what is chosen.** Request logs contain a fixed list of safe fields. Bodies, headers and query strings are never logged.
 - **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets.
 - **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, names and financial amounts.
