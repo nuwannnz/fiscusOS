@@ -20,6 +20,18 @@ describe("built page", () => {
     );
   });
 
+  it("has a policy that allows only its own files, before anything loads", () => {
+    const [first] = readBuiltPage().head.children;
+
+    expect(first?.getAttribute("http-equiv")).toBe("Content-Security-Policy");
+    const policy = first?.getAttribute("content");
+    expect(policy).toContain("default-src 'none'; script-src 'self'");
+    expect(policy).not.toMatch(/unsafe|nonce|https?:/);
+    expect(
+      readBuiltPage().querySelector("style, script:not([src])"),
+    ).toBeNull();
+  });
+
   it("says that JavaScript is required when it is disabled", () => {
     const notice = readBuiltPage().querySelector("noscript");
 

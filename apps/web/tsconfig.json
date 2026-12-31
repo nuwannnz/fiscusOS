@@ -9,7 +9,7 @@
     "tsBuildInfoFile": "dist/types/tsconfig.tsbuildinfo",
     "jsx": "react-jsx",
     "lib": ["es2025", "dom"],
-    "types": ["node"]
+    "types": ["node", "vite/client"]
   },
   "include": ["src"],
   "references": [

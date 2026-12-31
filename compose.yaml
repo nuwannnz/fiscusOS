@@ -99,7 +99,15 @@ services:
   web:
     <<: *app
     working_dir: /workspace/apps/web
-    command: ["vite", "--host", "0.0.0.0", "--port", "5173", "--strictPort"]
+    environment:
+      API_ADDRESS: http://api:3000
+    command:
+      - sh
+      - -c
+      - >-
+        tsc --build ../../packages/contracts &&
+        { tsc --project ../../packages/contracts --watch --preserveWatchOutput &
+        exec vite --host 0.0.0.0 --port 5173 --strictPort; }
     ports:
       - "127.0.0.1:${WEB_PORT:-5173}:5173"
     depends_on:
@@ -117,6 +125,14 @@ services:
         - action: sync
           path: ./apps/web
           target: /workspace/apps/web
+          initial_sync: true
+        - action: sync
+          path: ./packages/contracts
+          target: /workspace/packages/contracts
+          initial_sync: true
+        - action: sync
+          path: ./packages/ui
+          target: /workspace/packages/ui
           initial_sync: true
         - action: rebuild
           path: ./pnpm-lock.yaml
