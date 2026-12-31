@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, readFile, rm, writeFile } from "node:fs/promises";
 import { after, before, test } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 import {
   API_STARTED_MESSAGE,
   CONFLICT_PROJECT,
@@ -8,6 +9,7 @@ import {
   HOST_MARKER,
   PROJECT,
   ROOT,
+  SAVE_DELAYS_MILLISECONDS,
 } from "./constants/dev-environment.mjs";
 import {
   compose,
@@ -45,6 +47,9 @@ const countApiStarts = async () => {
   const logs = await compose(env, "logs", "--no-log-prefix", "api");
   return logs.split(API_STARTED_MESSAGE).length - 1;
 };
+
+const apiLogged = async (message) =>
+  (await compose(env, "logs", "--no-log-prefix", "api")).includes(message);
 
 const removeProject = (projectEnv) =>
   compose(projectEnv, "down", "--volumes", "--rmi", "local");
@@ -143,6 +148,26 @@ test("restarts the API after a change in packages/db", async () => {
     await waitFor(async () => (await checkHealth()).ok);
   } finally {
     await writeFile(source, original);
+  }
+});
+
+test("reloads an API file saved while packages/db is rebuilding", async () => {
+  const database = new URL("packages/db/src/index.ts", ROOT);
+  const api = new URL("apps/api/src/main.ts", ROOT);
+  const originalDatabase = await readFile(database, "utf8");
+  const originalApi = await readFile(api, "utf8");
+  try {
+    for (const milliseconds of SAVE_DELAYS_MILLISECONDS) {
+      const message = `saved after ${milliseconds} ms`;
+      await appendFile(database, `console.log("database ${message}");\n`);
+      await delay(milliseconds);
+      await appendFile(api, `console.log("api ${message}");\n`);
+      await waitFor(() => apiLogged(`api ${message}`));
+    }
+    await waitFor(async () => (await checkHealth()).ok);
+  } finally {
+    await writeFile(database, originalDatabase);
+    await writeFile(api, originalApi);
   }
 });
 

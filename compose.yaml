@@ -56,12 +56,15 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    # One watcher per package: "tsc --build --watch" compares file times, and
+    # misses a file saved while it builds another package.
     command:
       - sh
       - -c
       - >-
         tsc --build &&
-        { tsc --build --watch --preserveWatchOutput &
+        { tsc --project ../../packages/db --watch --preserveWatchOutput &
+        tsc --project . --watch --preserveWatchOutput &
         exec node --watch dist/main.js; }
     healthcheck:
       <<: *healthcheck
