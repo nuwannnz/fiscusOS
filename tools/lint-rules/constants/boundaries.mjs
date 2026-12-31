@@ -13,7 +13,7 @@ export const ALLOWED_BY_KIND = {
   contracts: [],
   db: [],
   ui: [],
-  api: ["db", "contracts", "logger"],
+  api: ["db", "contracts", "logger", "module"],
   e2e: [],
   web: ["core", "contracts", "ui"],
   module: ["core", "db", "logger", "contracts", "module"],
@@ -24,6 +24,9 @@ export const ENTRY_POINT = "entry point";
 export const UNLAYERED = "unlayered file";
 
 export const LAYERS = ["domain", "application", "infrastructure", "http"];
+
+// The API puts each module together, so only it reaches these two layers.
+export const COMPOSED_LAYERS = ["http", "infrastructure"];
 
 export const ALLOWED_BY_LAYER = {
   domain: { layers: ["domain"], workspace: ["core"] },

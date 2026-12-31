@@ -1,4 +1,4 @@
-import type { Type } from "@nestjs/common";
+import type { DynamicModule, Type } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { AccessGuard } from "./access/access.guard.js";
@@ -9,7 +9,7 @@ import { createOpenApiDocument } from "./openapi/helpers/create-openapi-document
 import { OpenApiController } from "./openapi/openapi.controller.js";
 import { OpenApiModule } from "./openapi/openapi.module.js";
 
-export const createApp = async (module: Type) => {
+export const createApp = async (module: Type | DynamicModule) => {
   const app = await NestFactory.create<NestExpressApplication>(
     { module: OpenApiModule, imports: [module] },
     // Messages are off, so a failure must be thrown to say why.

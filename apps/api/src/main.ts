@@ -1,7 +1,8 @@
 import "reflect-metadata";
 import { connectAsApplication } from "@fiscus-os/db";
 import { logger } from "@fiscus-os/logger";
-import { AppModule } from "./app.module.js";
+import { PostgresDatabaseCheck } from "@fiscus-os/system/infrastructure";
+import { createAppModule } from "./app.module.js";
 import { configurationSchema } from "./configuration/configuration-schema.js";
 import { readConfiguration } from "./configuration/helpers/read-configuration.js";
 import { createApp } from "./create-app.js";
@@ -12,7 +13,9 @@ try {
     process.env,
   );
   const pool = await connectAsApplication(DATABASE_APPLICATION_URL);
-  const app = await createApp(AppModule);
+  const app = await createApp(
+    createAppModule({ databaseCheck: new PostgresDatabaseCheck(pool) }),
+  );
   // Ending a pool twice throws, and both signals can arrive.
   let stopping: Promise<void> | undefined;
   const stop = async () => {

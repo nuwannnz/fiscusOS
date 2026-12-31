@@ -1,6 +1,7 @@
 import { dirname, relative, resolve, sep } from "node:path";
 import {
   APP_KINDS,
+  COMPOSED_LAYERS,
   ENTRY_POINT,
   LAYERS,
   MODULE_KIND,
@@ -54,7 +55,9 @@ export const classifyTarget = (source, filePath, specifier) => {
   if ([...PACKAGE_KINDS, ...APP_KINDS].includes(name)) {
     return { type: "workspace", kind: name };
   }
-  if (subpath.length > 0) return { type: "internals" };
+  const isComposed =
+    source.kind === "api" && COMPOSED_LAYERS.includes(subpath.join("/"));
+  if (subpath.length > 0 && !isComposed) return { type: "internals" };
   if (name === source.name) return { type: "self" };
   return { type: "workspace", kind: MODULE_KIND };
 };

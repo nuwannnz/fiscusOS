@@ -59,14 +59,17 @@ describe("API process with its database", () => {
     await assertError(response, "not_found");
   });
 
-  it("serves its API document, which lists its own route and not /health", async () => {
+  it("serves its API document, which lists the described routes and not /health", async () => {
     const { url } = await startHealthyApi(database.applicationUrl);
 
     const response = await fetch(`${url}/v1/openapi.json`);
 
     expect(response.status).toBe(200);
     const { paths } = (await response.json()) as { paths: object };
-    expect(Object.keys(paths)).toStrictEqual(["/v1/openapi.json"]);
+    expect(Object.keys(paths)).toStrictEqual([
+      "/v1/openapi.json",
+      "/v1/status",
+    ]);
   });
 
   it.each(["SIGTERM", "SIGINT"] as const)(
@@ -230,4 +233,38 @@ describe("API process with a stronger application role", () => {
       await assertRefused(database.applicationUrl, reason);
     },
   );
+});
+
+describe("API process whose database stops", () => {
+  it("keeps running, and says only that the database is unavailable", async () => {
+    const database = await startMigratedDatabase();
+    const { child, output, url } = await startHealthyApi(
+      database.applicationUrl,
+    );
+    const readStatus = async () => {
+      const response = await fetch(`${url}/v1/status`);
+      return { status: response.status, body: await response.json() };
+    };
+    try {
+      expect(await readStatus()).toStrictEqual({
+        status: 200,
+        body: { database: "available" },
+      });
+    } finally {
+      await database.stop();
+    }
+
+    expect(await readStatus()).toStrictEqual({
+      status: 200,
+      body: { database: "unavailable" },
+    });
+    expect(child.exitCode).toBeNull();
+    expect(parseEntries(output)).toContainEqual(
+      expect.objectContaining({
+        level: "error",
+        message: "Database check failed",
+        requestId: expect.stringMatching(UUID),
+      }),
+    );
+  });
 });

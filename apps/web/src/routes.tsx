@@ -2,6 +2,8 @@ import type { RouteObject } from "react-router";
 import { ErrorPage } from "./pages/error-page.js";
 import { HomePage } from "./pages/home-page.js";
 import { NotFoundPage } from "./pages/not-found-page.js";
+import { loadSystemStatus } from "./pages/system-status/load-system-status.js";
+import { SystemStatusPage } from "./pages/system-status/system-status-page.js";
 import { Layout } from "./shell/layout.js";
 import { LoadingMessage } from "./shell/loading-message.js";
 
@@ -25,4 +27,11 @@ export const createRoutes = (pages: RouteObject[]): RouteObject[] => [
   },
 ];
 
-export const routes = createRoutes([{ index: true, element: <HomePage /> }]);
+export const routes = createRoutes([
+  { index: true, element: <HomePage /> },
+  {
+    path: "status",
+    element: <SystemStatusPage />,
+    loader: loadSystemStatus,
+  },
+]);

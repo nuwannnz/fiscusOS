@@ -12,4 +12,9 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
     reason:
       "The document of the public API. The code is open source, so it reveals nothing new.",
   },
+  {
+    route: "GET /v1/status",
+    reason:
+      "People check it when they cannot sign in. It says only whether the database answers.",
+  },
 ];

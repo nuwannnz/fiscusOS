@@ -112,6 +112,12 @@ test("serves the web page", async () => {
   assert.equal((await fetch(`${origin}/src/main.tsx`)).status, 200);
 });
 
+test("the web page's address also answers for the API", async () => {
+  const address = `http://127.0.0.1:${env.WEB_PORT}/v1/status`;
+  const response = await fetch(address);
+  assert.deepEqual(await response.json(), { database: "available" });
+});
+
 test("runs Postgres 19", async () => {
   assert.match(await query("SHOW server_version_num"), /^19/);
 });
@@ -143,7 +149,7 @@ test("keeps host dependencies out of the containers", async () => {
   }
 });
 
-for (const name of ["contracts", "db", "logger"]) {
+for (const name of ["contracts", "db", "logger", "modules/system"]) {
   test(`restarts the API after a change in packages/${name}`, async () => {
     const source = new URL(`packages/${name}/src/index.ts`, ROOT);
     const original = await readFile(source, "utf8");

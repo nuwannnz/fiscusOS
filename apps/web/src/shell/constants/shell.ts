@@ -6,4 +6,7 @@ export const LOCALE = "en-GB";
 /** Shorter waits show nothing, so that the page does not flicker. */
 export const LOADING_DELAY_MS = 300;
 
-export const TABS = [{ id: "/", label: "Home", href: "/" }] as const;
+export const TABS = [
+  { id: "/", label: "Home", href: "/" },
+  { id: "/status", label: "System status", href: "/status" },
+] as const;
