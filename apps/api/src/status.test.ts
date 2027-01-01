@@ -1,12 +1,10 @@
 import type { Availability } from "@fiscus-os/system";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { createAppModule } from "./app.module.js";
+import { createTestAppModule } from "./test/helpers/create-test-app-module.js";
 import { startApp } from "./test/helpers/start-app.js";
 
 const readStatus = async (check: () => Promise<Availability>) => {
-  const { app, url } = await startApp(
-    createAppModule({ databaseCheck: { check } }),
-  );
+  const { app, url } = await startApp(createTestAppModule({ check }));
   onTestFinished(() => app.close());
   return fetch(`${url}/v1/status`);
 };

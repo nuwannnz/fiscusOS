@@ -157,7 +157,13 @@ test("keeps host dependencies out of the containers", async () => {
   }
 });
 
-for (const name of ["contracts", "db", "logger", "modules/system"]) {
+for (const name of [
+  "contracts",
+  "db",
+  "logger",
+  "modules/identity",
+  "modules/system",
+]) {
   test(`restarts the API after a change in packages/${name}`, async () => {
     const source = new URL(`packages/${name}/src/index.ts`, ROOT);
     const original = await readFile(source, "utf8");

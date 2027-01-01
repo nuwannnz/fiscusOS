@@ -230,6 +230,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - Entity access within an organisation (AI-9) is checked by the application on every request, backed by composite keys.
 - Sign-in first resolves the organisation from its URL or organisation field (AC-8), then runs in that organisation's context.
 - The "Forgot your organisation?" lookup is the only organisation-user query that crosses tenants. It returns only the organisations linked to an email address, and the result is only ever emailed to that address.
+- Platform users and their sessions are in `platform_users` and `platform_sessions`, which belong to no organisation. Only the platform role can use them. The API connects with both runtime roles, in separate pools.
 - Support access uses the application role in a read-only transaction, after checking for a current grant.
 - A CI check inspects the migrated database. Every table in every schema except Postgres's own is a tenant table unless it is listed, with a reason, in `packages/db/src/test/constants/non-tenant-tables.ts`. It fails if a tenant table lacks a non-null `uuid` `org_id`, lacks enabled and forced RLS, has any policy other than the one below, has a foreign key to another tenant table that does not match `org_id` to `org_id`, or lets a runtime role truncate it, refer to it or add triggers to it. It also fails for a materialized view that is not listed.
 
@@ -275,6 +276,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - Every other failure has the same format. An unexpected one returns `internal_error`, which reveals nothing about its cause, and a response that fails after it has started is cut off. NestJS answers a file that fails by itself, so the first route that sends a file must handle that.
 - The API makes a random ID for every request and returns it in the `X-Request-Id` header. An ID sent by the caller is ignored.
 - The web app calls a described route with `callApi` in `apps/web/src/api`, typed from its description. It returns only a checked response, and fails with `ApiFailure`, which has the code, message, request ID and invalid fields. The codes `unreachable` and `unexpected_response` exist only there.
+- A described method receives only its inputs. A controller that sets a cookie takes NestJS's `REQUEST`, and sets it on that request's response.
 - The page and the API share one address. In development, Vite passes `/v1` on to the API.
 - `GET /v1/status` is public and says only whether the database answers. Callers share one check, so requests cannot use up the database connections.
 - A page loads its data in a React Router loader. The layout stays when a page loads or fails, and a slow load is announced without removing the current page. The error page shows only the message and request ID of an `ApiFailure`.
@@ -286,7 +288,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 
 The API cannot tell the web app from any other HTTP client, so security never depends on where a request comes from. Anyone holding a live session can act as that user; the design protects the session and limits the damage if it is stolen.
 
-- **Server-side sessions.** The browser holds a session ID and an unguessable secret in an `HttpOnly`, `Secure`, `SameSite` cookie, limited to the exact host. The database stores only a hash of the secret. Page scripts and browser storage never hold it.
+- **Server-side sessions.** The browser holds a session ID and an unguessable secret in an `HttpOnly`, `Secure`, `SameSite` cookie, limited to the exact host. The database stores only a hash of the secret. Page scripts and browser storage never hold it. Platform users have their own cookie, `__Host-fiscus_platform_session`, which is `SameSite=Strict`.
 - **Expiry.** Sessions end after 2 hours idle, or 12 hours in total. Sign-in issues a new session ID, and a password change ends the user's other sessions.
 - **Password re-entry** is required for sensitive actions: changing roles, reopening a period, exporting all data and creating API credentials.
 - **Browser protections.** State-changing requests that use a session cookie are checked for CSRF, and the web app has a strict content security policy. CORS is not treated as access control.
@@ -320,8 +322,9 @@ Binding sessions to a device is not in the first release.
 ### Passwords
 
 - At least 15 characters, because the first release has no MFA. There are no forced character mixes or regular expiry.
-- New passwords are checked against a list of known breached passwords, which also works offline for self-hosters.
-- Passwords are hashed with Argon2id.
+- New passwords are not checked against lists of known breached passwords. The product owner decided this on 2027-01-01.
+- Passwords are hashed with Argon2id, which Node provides, using 19 MiB of memory, 2 passes and 1 lane. Each hash keeps the cost it was made with, so the cost can be raised later.
+- Sign-in answers every refusal with `sign_in_failed`, whether the address is unknown, the password is wrong or the user is deactivated. It checks a password of the same cost each time, so the time taken does not tell either.
 - Repeated sign-in attempts are slowed down, without permanently locking the account.
 
 ### API credentials

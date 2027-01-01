@@ -1,0 +1,1 @@
+export const FIRST_ADMIN_LOCK_KEY = 7_162_535;

@@ -7,6 +7,11 @@ export const ERRORS = {
     status: 401,
     message: "Sign in to continue.",
   },
+  sign_in_failed: {
+    status: 401,
+    message:
+      "The email address or password is wrong. Check them and try again.",
+  },
   forbidden: {
     status: 403,
     message: "You do not have access to this.",

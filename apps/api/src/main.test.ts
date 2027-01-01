@@ -23,31 +23,36 @@ describe("API process", () => {
     },
   );
 
-  it.each([
-    { description: "missing", value: undefined },
-    { description: "empty", value: "" },
-    { description: "not a URL", value: "secret, not a URL" },
-    {
-      description: "for the wrong role",
-      value: "postgres://postgres:secret@localhost/fiscus_os",
-    },
-    {
-      description: "for the wrong database",
-      value: "postgres://fiscus_application:secret@localhost/other",
-    },
-  ])(
-    "refuses a DATABASE_APPLICATION_URL that is $description without printing it",
-    async ({ value }) => {
-      const { output, closed } = startApi({
-        PORT: "3000",
-        DATABASE_APPLICATION_URL: value,
-      });
+  describe.each(["DATABASE_APPLICATION_URL", "DATABASE_PLATFORM_URL"])(
+    "%s",
+    (name) => {
+      it.each([
+        { description: "missing", value: undefined },
+        { description: "empty", value: "" },
+        { description: "not a URL", value: "secret, not a URL" },
+        {
+          description: "for the wrong role",
+          value: "postgres://postgres:secret@localhost/fiscus_os",
+        },
+        {
+          description: "for the wrong database",
+          value: "postgres://fiscus_application:secret@localhost/other",
+        },
+      ])(
+        "is refused without printing it when $description",
+        async ({ value }) => {
+          const { output, closed } = startApi({
+            PORT: "3000",
+            [name]: value,
+          });
 
-      expect(await closed).toEqual({ code: 1, signal: null });
-      expect(output.stderr).toContain("- DATABASE_APPLICATION_URL: ");
-      expect(output.stdout).toBe("");
-      expect(output.stderr).not.toContain("secret");
-      if (value) expect(output.stderr).not.toContain(value);
+          expect(await closed).toEqual({ code: 1, signal: null });
+          expect(output.stderr).toContain(`- ${name}: `);
+          expect(output.stdout).toBe("");
+          expect(output.stderr).not.toContain("secret");
+          if (value) expect(output.stderr).not.toContain(value);
+        },
+      );
     },
   );
 });
