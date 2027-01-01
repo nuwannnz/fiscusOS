@@ -42,7 +42,7 @@ Ctrl+C stops live reload but not the containers. `pnpm dev:down` stops them and 
 - `pnpm db:migrate` applies pending migrations as the migration role. It refuses, and changes nothing, if an applied migration was changed or removed, or if a pending one is dated earlier than one already applied.
 - `pnpm db:generate --name <name>` creates a migration after a schema change. Add `--custom` for an empty file to write SQL by hand.
 
-To run them yourself against the Postgres from `pnpm dev`, set these local-only values:
+To run them, or the command below, yourself against the Postgres from `pnpm dev`, set these local-only values:
 
 ```bash
 export DATABASE_ADMIN_URL=postgres://postgres:local-only@localhost:5432/postgres
@@ -52,6 +52,16 @@ export DATABASE_PLATFORM_URL=postgres://fiscus_platform:local-only@localhost:543
 ```
 
 Review the SQL before committing it. There is no undo: fix a mistake with a new migration. Statements that cannot run in a transaction, such as `CREATE INDEX CONCURRENTLY`, are not supported.
+
+## First platform admin
+
+Platform users operate the deployment, and belong to no organisation. Create the first one after setting the variables above:
+
+```bash
+pnpm platform:create-admin --name "Ada Lovelace" --email ada@example.com
+```
+
+It asks for a password of at least 15 characters, without showing it. A script can send the password as the first line of standard input instead. Never put it in the command, where the shell's history would keep it. The command refuses if a platform admin already exists.
 
 ## Test
 
@@ -93,7 +103,7 @@ Maintainers only. Neither command pushes:
 - **Migrating failed:** `pnpm dev` stops before the API starts. Read `docker compose logs migrate`.
 - **A migration is refused:** the message names it. Restore an applied file that was changed or removed. Generate an out-of-order one again on the latest `develop`. This also happens after switching to a branch that lacks a migration your local database already has: switch back.
 - **The upgrade check cannot find the previous release:** the clone does not have the full history. Run `git fetch --unshallow --tags`.
-- **The API does not start:** it needs its database, and refuses a role with more privileges than `fiscus_application` should have. Read `docker compose logs api`.
+- **The API does not start:** it needs its database, and refuses `fiscus_application` or `fiscus_platform` if that role has more privileges than it should. Read `docker compose logs api`.
 - **Port in use:** the app needs ports 3000, 5173 and 5432. Choose others like this, which also works with `pnpm e2e`:
 
   ```bash
