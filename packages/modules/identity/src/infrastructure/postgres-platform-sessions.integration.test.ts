@@ -2,6 +2,7 @@ import { connectAsPlatform, type DatabasePool } from "@fiscus-os/db";
 import { queryDatabase, startMigratedDatabase } from "@fiscus-os/db/testing";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { presentSecret, type SessionUse } from "../domain/session.js";
+import { PasswordHash } from "../domain/value-objects/password-hash.js";
 import { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
 import { SessionId } from "../domain/value-objects/session-id.js";
 import {
@@ -11,6 +12,8 @@ import {
 import { PostgresPlatformSessions } from "./postgres-platform-sessions.js";
 
 const USER_ID = PlatformUserId.generate();
+const OTHER_ID = PlatformUserId.generate();
+const PASSWORD_HASH = PasswordHash.from("$argon2id$sample");
 
 interface Created {
   readonly id: SessionId;
@@ -37,11 +40,12 @@ describe("platform sessions in Postgres", () => {
       last_used_at = last_used_at - interval '${minutes} minutes',
       secret_started_at = secret_started_at - interval '${minutes} minutes'`);
 
-  const create = async (): Promise<Created> => {
+  const create = async (userId = USER_ID): Promise<Created> => {
     const id = SessionId.generate();
     const secret = SessionSecret.generate();
     const secretHash = SessionSecretHash.of(secret);
-    await sessions.add({ id, userId: USER_ID, secretHash });
+    const session = { id, userId, secretHash, passwordHash: PASSWORD_HASH };
+    expect(await sessions.add(session)).toBe(true);
     return { id, secret };
   };
 
@@ -60,7 +64,8 @@ describe("platform sessions in Postgres", () => {
     sessions = new PostgresPlatformSessions(pool);
     await query(`INSERT INTO platform_users
       (id, name, email, status, role, password_hash) VALUES
-      ('${USER_ID}', 'Ada', 'ada@example.com', 'active', 'platform-admin', '$argon2id$sample')`);
+      ('${USER_ID}', 'Ada', 'ada@example.com', 'active', 'platform-admin', '$argon2id$sample'),
+      ('${OTHER_ID}', 'Grace', 'grace@example.com', 'active', 'platform-staff', '$argon2id$sample')`);
   });
 
   afterAll(async () => {
@@ -85,10 +90,63 @@ describe("platform sessions in Postgres", () => {
     });
     expect(await outcomeOf(first.id, second.secret)).toBe("refused");
 
-    await sessions.end(first.id);
+    expect(await sessions.end(USER_ID, first.id)).toBe(true);
 
     expect(await present(first.id, first.secret)).toBeUndefined();
     expect(await outcomeOf(second.id, second.secret)).toBe("accepted");
+  });
+
+  it("lists only the user's own sessions, the last used first", async () => {
+    const earlier = await create();
+    await passTime(30);
+    const later = await create();
+    await create(OTHER_ID);
+    const readList = async () =>
+      (await sessions.list(USER_ID)).map(({ id }) => id.toString());
+    expect(await readList()).toEqual([
+      later.id.toString(),
+      earlier.id.toString(),
+    ]);
+
+    await present(earlier.id, earlier.secret);
+
+    expect(await readList()).toEqual([
+      earlier.id.toString(),
+      later.id.toString(),
+    ]);
+    const [first] = await sessions.list(USER_ID);
+    const age = Number(first?.lastUsedAt) - Number(first?.createdAt);
+    expect(age).toBeGreaterThan(29 * 60_000);
+  });
+
+  it.each([
+    ["2 hours without use", "last_used_at = now() - interval '2 hours'"],
+    ["12 hours in total", "created_at = now() - interval '12 hours'"],
+  ])("does not list a session after %s", async (_limit, change) => {
+    await create();
+    await query(`UPDATE platform_sessions SET ${change}`);
+
+    expect(await sessions.list(USER_ID)).toEqual([]);
+  });
+
+  it("does not end a session of someone else", async () => {
+    const { id, secret } = await create(OTHER_ID);
+
+    expect(await sessions.end(USER_ID, id)).toBe(false);
+
+    expect(await outcomeOf(id, secret)).toBe("accepted");
+  });
+
+  it("starts no session with a password that was replaced", async () => {
+    const isAdded = await sessions.add({
+      id: SessionId.generate(),
+      userId: USER_ID,
+      secretHash: SessionSecretHash.of(SessionSecret.generate()),
+      passwordHash: PasswordHash.from("$argon2id$replaced"),
+    });
+
+    expect(isAdded).toBe(false);
+    expect(await readIds()).toEqual([]);
   });
 
   it("ends a session after 2 hours without use, and keeps one in use", async () => {

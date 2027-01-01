@@ -292,11 +292,11 @@ The organisation is the tenant. Every tenant table has `org_id`.
 The API cannot tell the web app from any other HTTP client, so security never depends on where a request comes from. Anyone holding a live session can act as that user; the design protects the session and limits the damage if it is stolen.
 
 - **Server-side sessions.** The browser holds a session ID and an unguessable secret in an `HttpOnly`, `Secure`, `SameSite` cookie, limited to the exact host. The database stores only a hash of the secret. Page scripts and browser storage never hold it. Platform users have their own cookie, `__Host-fiscus_platform_session`, which is `SameSite=Strict`.
-- **Expiry.** Sessions end after 2 hours idle, or 12 hours in total, by the database's clock. Expired ones are deleted when used, or when someone next signs in. Sign-in issues a new session ID, and a password change ends the user's other sessions.
+- **Expiry.** Sessions end after 2 hours idle, or 12 hours in total, by the database's clock. Expired ones are deleted when used, or when someone next signs in. Sign-in issues a new session ID, and a password change ends the user's other sessions. Choosing a new password by link or command ends all of them. A sign-in that is under way with the old password then fails.
 - **Password re-entry** is required for sensitive actions: inviting platform users, changing roles, deactivating users, reopening a period, exporting all data and creating API credentials. The request itself carries `currentPassword`, which is checked like a sign-in and counts towards the same limits on attempts, so a stolen session cannot guess it or skip the check. In the web app, `ConfirmPasswordDialog` asks for it. The product owner decided on 2027-01-01 that every invitation needs it, whatever the role.
 - **Browser protections.** Every request that can change something is checked for CSRF before its access, including sign-in, and one sent by another site fails with `cross_site_request`. The check uses `Sec-Fetch-Site`, or else compares `Origin` with the address called, so a proxy must keep the `Host` header. A request with neither header is not from a browser, and is let through. The web app has a strict content security policy. CORS is not treated as access control.
 - **Leak prevention.** Traffic is HTTPS only, except on a local machine. Sensitive values are never logged; see [Logging](#logging).
-- **Visibility.** Users can see and end their active sessions. Sign-ins and ended sessions are recorded in the audit log.
+- **Visibility.** Users can see and end their active sessions. Each shows when it started and was last used, and which one is the current one. No device or location is stored. Sign-ins and ended sessions are recorded in the audit log.
 - **Replay.** Idempotency keys stop an exact replay from posting twice. They do not stop a stolen session from sending new requests.
 
 #### Detecting copied sessions
@@ -334,6 +334,11 @@ Binding sessions to a device is not in the first release.
 - New passwords are not checked against lists of known breached passwords. The product owner decided this on 2027-01-01.
 - Passwords are hashed with Argon2id, which Node provides, using 19 MiB of memory, 2 passes and 1 lane. Each hash keeps the cost it was made with, so the cost can be raised later.
 - Sign-in answers every refusal with `sign_in_failed`, whether the address is unknown, the password is wrong or the user is deactivated. It checks a password of the same cost each time, so the time taken does not tell either.
+- Changing a password needs the current one, checked like any password re-entry. It replaces only the password that was checked, so a reset in the same moment wins.
+- A user who forgot their password asks for a link by email. The answer is the same for every address, and comes before the user is looked up, so the time taken does not tell either. Only an active user gets a link. Whoever asks is not told if the email could not be sent, which is only logged.
+- Requests for a link are limited like sign-in attempts, with the same numbers but counted apart, so neither keeps a user from the other.
+- `pnpm platform:reset-admin-password` sets the password of an active platform admin when email is unavailable. It needs access to the deployment's database, and refuses anyone else's address.
+- Replacing a password in any way cancels the user's reset link.
 - Repeated sign-in attempts are slowed down, without locking the account. An account has 5 free attempts and a network address 20. Each further attempt has to wait, for 1 second at first, doubling up to 1 minute. One that comes too soon fails with `too_many_attempts`, whether or not the account exists, and is not counted.
 - An attempt is counted before its password is checked, so parallel attempts cannot pass together. Signing in clears the account's attempts, and an hour without attempts clears them all. They are in `platform_sign_in_attempts`, with email and network addresses only as hashes.
 - An address that an account signed in from is remembered for 30 days, and the account's attempts there are counted apart. Attempts from elsewhere therefore cannot keep a user out. From a new address, a user may have to compete with an attacker for the next attempt while an attack lasts.
@@ -350,7 +355,7 @@ Binding sessions to a device is not in the first release.
 ### One-time links
 
 - A link works once and holds a random 256-bit secret, of which `platform_one_time_links` keeps only the hash. A user has at most one link for each purpose, so a newer one cancels the older.
-- Invitation and email verification links expire after 72 hours and password reset links after 1 hour, by the database's clock. Only invitations are sent so far.
+- Invitation and email verification links expire after 72 hours and password reset links after 1 hour, by the database's clock. Invitations and password resets are sent so far.
 - The secret is after the `#` of the address, which browsers never send. Servers, proxies and their logs therefore do not see it. The page sends it in the body of a request.
 - A link that is unknown, used, cancelled or expired is refused with `link_not_valid`, which does not say which.
 
@@ -358,6 +363,7 @@ Binding sessions to a device is not in the first release.
 
 - Email is sent over SMTP, so any provider works. `SMTP_URL`, `EMAIL_FROM` and `WEB_URL` are required. The connection must be encrypted, unless `SMTP_TLS` is `off`, which is only for a mail server on the same machine or private network.
 - Links start with `WEB_URL`, never with the address of the request, which a caller could choose.
+- A password reset is sent after the request is answered. Stopping the API at that moment can lose it, and the user then asks again.
 - An invitation is sent after its user and link are saved, while the admin waits, so they are told at once if it was not sent, and can send a new one. It does not use the outbox, because that could only report a failure later.
 - A failure is logged as `Email was not sent`, with a code but without the address or the server's words. A mail server can accept an email and still not deliver it, which the API cannot tell.
 

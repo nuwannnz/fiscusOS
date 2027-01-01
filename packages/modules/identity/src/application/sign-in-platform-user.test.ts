@@ -25,7 +25,7 @@ const ADDRESS = NetworkAddress.from("192.0.2.1");
 const signIn = async (
   password: string,
   credentials: PlatformCredentials | undefined,
-  isAllowed = true,
+  { isAllowed = true, isAdded = true } = {},
 ) => {
   const sessions: NewPlatformSession[] = [];
   const verify = vi.fn(fakeHasher.verify);
@@ -40,7 +40,11 @@ const signIn = async (
       attempts,
     ),
     {
-      add: async (session) => void sessions.push(session),
+      add: async (session) => {
+        sessions.push(session);
+        return isAdded;
+      },
+      list: vi.fn(),
       use: vi.fn(),
       end: vi.fn(),
     },
@@ -59,6 +63,7 @@ describe("SignInPlatformUser", () => {
     expect(attempts.succeed).toHaveBeenCalledWith(EMAIL, ADDRESS);
     expect(sessions).toHaveLength(1);
     expect(sessions[0]?.userId).toBe(ACTIVE.userId);
+    expect(sessions[0]?.passwordHash).toBe(ACTIVE.passwordHash);
     expect(sessions[0]?.id.toString()).toBe(id);
     expect(sessions[0]?.secretHash.reveal()).toBe(
       createHash("sha256").update(secret).digest("hex"),
@@ -99,8 +104,16 @@ describe("SignInPlatformUser", () => {
     },
   );
 
+  it("fails when the password is replaced while it is checked", async () => {
+    const { result } = await signIn("right", ACTIVE, { isAdded: false });
+
+    expect(result).toBe("failed");
+  });
+
   it("does not check the password of an attempt that comes too soon", async () => {
-    const { result, sessions, verify } = await signIn("right", ACTIVE, false);
+    const { result, sessions, verify } = await signIn("right", ACTIVE, {
+      isAllowed: false,
+    });
 
     expect(result).toBe("too_soon");
     expect(sessions).toEqual([]);

@@ -1,14 +1,18 @@
 import {
   AcceptPlatformInvitation,
+  ChangePlatformPassword,
   CheckPlatformPassword,
-  EndPlatformSession,
   InvitePlatformUser,
+  ManagePlatformSessions,
   ManagePlatformUsers,
+  RequestPasswordReset,
+  ResetPlatformPassword,
   SignInPlatformUser,
 } from "@fiscus-os/identity";
 import {
   PlatformAccess,
   PlatformInvitationController,
+  PlatformPasswordController,
   PlatformSessionController,
   PlatformSignInController,
   PlatformUsersController,
@@ -35,6 +39,7 @@ export const createAppModule = ({
     SystemController,
     PlatformSignInController,
     PlatformSessionController,
+    PlatformPasswordController,
     PlatformUsersController,
     PlatformInvitationController,
   ],
@@ -45,7 +50,19 @@ export const createAppModule = ({
     },
     { provide: SignInPlatformUser, useValue: identity.signInPlatformUser },
     { provide: PlatformAccess, useValue: identity.platformAccess },
-    { provide: EndPlatformSession, useValue: identity.endPlatformSession },
+    {
+      provide: ManagePlatformSessions,
+      useValue: identity.managePlatformSessions,
+    },
+    {
+      provide: ChangePlatformPassword,
+      useValue: identity.changePlatformPassword,
+    },
+    { provide: RequestPasswordReset, useValue: identity.requestPasswordReset },
+    {
+      provide: ResetPlatformPassword,
+      useValue: identity.resetPlatformPassword,
+    },
     {
       provide: CheckPlatformPassword,
       useValue: identity.checkPlatformPassword,

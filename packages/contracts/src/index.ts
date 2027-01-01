@@ -10,7 +10,14 @@ export {
 export { numberFromText } from "./number-from-text.js";
 export { openApiRoute } from "./openapi-route.js";
 export {
+  platformChangePasswordRoute,
+  platformRequestPasswordResetRoute,
+  platformResetPasswordRoute,
+} from "./platform-password-routes.js";
+export {
+  platformEndSessionRoute,
   platformSessionRoute,
+  platformSessionsRoute,
   platformSignOutRoute,
 } from "./platform-session-routes.js";
 export { platformSignInRoute } from "./platform-sign-in-route.js";

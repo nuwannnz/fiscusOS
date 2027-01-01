@@ -23,6 +23,16 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
       "Platform users sign in here, so they cannot be signed in yet. Every refusal looks the same.",
   },
   {
+    route: "POST /v1/platform/password-resets",
+    reason:
+      "A user who forgot their password cannot sign in. Every address gets the same answer, and repeated requests have to wait.",
+  },
+  {
+    route: "POST /v1/platform/password-resets/complete",
+    reason:
+      "A user who forgot their password cannot sign in. It needs the secret from their email.",
+  },
+  {
     route: "POST /v1/platform/invitations/accept",
     reason:
       "An invited user sets their first password here, so they cannot sign in yet. It needs the secret from their email.",

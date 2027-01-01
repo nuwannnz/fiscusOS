@@ -8,6 +8,7 @@
     "typecheck": "tsc --build",
     "start": "node dist/main.js",
     "platform:create-admin": "tsc --build && node dist/create-first-admin.js",
+    "platform:reset-admin-password": "tsc --build && node dist/reset-admin-password.js",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },

@@ -17,6 +17,7 @@
     "test:docs": "node tools/docs-checks/check-commands.mjs && node tools/docs-checks/check-links.mjs && node --test \"tools/docs-checks/**/*.test.mjs\"",
     "test:release": "node --test \"tools/release/**/*.test.mjs\"",
     "platform:create-admin": "pnpm --filter @fiscus-os/api platform:create-admin",
+    "platform:reset-admin-password": "pnpm --filter @fiscus-os/api platform:reset-admin-password",
     "release:preview": "node tools/release/preview.mjs",
     "release:prepare": "node tools/release/prepare.mjs",
     "release:tag": "node tools/release/tag.mjs",

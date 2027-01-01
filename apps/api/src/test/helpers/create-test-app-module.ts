@@ -4,9 +4,10 @@ import { createAppModule } from "../../app.module.js";
 import { createIdentity } from "../../create-identity.js";
 
 const NO_SESSIONS: PlatformSessions = {
-  add: async () => {},
+  add: async () => false,
+  list: async () => [],
   use: async () => undefined,
-  end: async () => {},
+  end: async () => false,
 };
 
 /** The real API's module. By default its database answers and nobody can sign in. */
@@ -34,6 +35,17 @@ export const createTestAppModule = (
         hash: () => Promise.reject(new Error("Nobody can be added")),
         verify: async () => false,
       },
-      emails: { sendInvitation: async () => false },
+      passwords: {
+        change: async () => false,
+        addResetLink: async () => undefined,
+        isResetOpen: async () => false,
+        reset: async () => undefined,
+        resetAdmin: async () => false,
+      },
+      resetRequests: { start: async () => true, succeed: async () => {} },
+      emails: {
+        sendInvitation: async () => false,
+        sendPasswordReset: async () => false,
+      },
     }),
   });

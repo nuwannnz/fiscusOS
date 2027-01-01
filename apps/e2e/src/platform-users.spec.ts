@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Page, test } from "@playwright/test";
-import { NEW_PASSWORD } from "./constants/invitation.js";
+import { NEW_PASSWORD } from "./constants/emailed-link.js";
 import { PLATFORM_PASSWORD } from "./constants/platform-user.js";
 import { collectErrors } from "./helpers/collect-errors.js";
 import { findViolations } from "./helpers/find-violations.js";

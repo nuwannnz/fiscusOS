@@ -20,7 +20,7 @@ export interface SentInvitation {
 export class InvitePlatformUser {
   constructor(
     private readonly invitations: PlatformInvitations,
-    private readonly emails: PlatformEmails,
+    private readonly emails: Pick<PlatformEmails, "sendInvitation">,
   ) {}
 
   async execute(

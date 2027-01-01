@@ -1,6 +1,7 @@
 import { Button, Menu, TopBar } from "@fiscus-os/ui";
 import { useFetcher, useRouteLoaderData } from "react-router";
 import {
+  PLATFORM_ACCOUNT,
   PLATFORM_ROUTE_ID,
   PLATFORM_SIGN_OUT,
   PLATFORM_USERS,
@@ -35,7 +36,10 @@ export const PlatformBar = ({ current }: PlatformBarProps) => {
       >
         <Menu
           trigger={<Button isPending={isPending}>Account</Button>}
-          items={[{ id: "sign-out", label: "Sign out", onSelect: leave }]}
+          items={[
+            { id: "account", label: "Your account", href: PLATFORM_ACCOUNT },
+            { id: "sign-out", label: "Sign out", onSelect: leave },
+          ]}
         />
       </TopBar>
       {failure && !isPending && (
