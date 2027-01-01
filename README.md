@@ -63,6 +63,12 @@ pnpm platform:create-admin --name "Ada Lovelace" --email ada@example.com
 
 It asks for a password of at least 15 characters, without showing it. A script can send the password as the first line of standard input instead. Never put it in the command, where the shell's history would keep it. The command refuses if a platform admin already exists.
 
+The admin signs in at `/platform/sign-in` in the web app, which is <http://localhost:5173/platform/sign-in> with `pnpm dev`.
+
+## Behind a proxy
+
+Repeated sign-in attempts are slowed down by network address. If the API runs behind a proxy, set `TRUSTED_PROXIES` to the proxy's IP addresses or ranges, separated by commas, such as `10.0.0.0/8`. Without it, everyone behind the proxy shares one address, so one person's attempts slow down the others. List only proxies you control, and keep the `Host` header that the browser sent.
+
 ## Test
 
 | Command | Checks | Needs Docker |
