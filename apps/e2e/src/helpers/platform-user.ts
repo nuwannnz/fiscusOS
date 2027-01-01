@@ -22,5 +22,10 @@ export const addPlatformUser = () => {
   const remove = () =>
     runSql(`DELETE FROM platform_sessions WHERE user_id = '${id}';
       DELETE FROM platform_users WHERE id = '${id}'`);
-  return { email, remove };
+  const passTime = (minutes: number) =>
+    runSql(`UPDATE platform_sessions SET
+      last_used_at = last_used_at - interval '${minutes} minutes',
+      secret_started_at = secret_started_at - interval '${minutes} minutes'
+      WHERE user_id = '${id}'`);
+  return { email, passTime, remove };
 };

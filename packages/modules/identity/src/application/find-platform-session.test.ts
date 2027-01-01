@@ -1,15 +1,20 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { Session } from "../domain/session.js";
 import { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
 import { PlatformUserName } from "../domain/value-objects/platform-user-name.js";
+import { RotationSalt } from "../domain/value-objects/rotation-salt.js";
 import { SessionId } from "../domain/value-objects/session-id.js";
 import {
   SessionSecret,
   SessionSecretHash,
 } from "../domain/value-objects/session-secret.js";
 import { FindPlatformSession, SessionToken } from "./find-platform-session.js";
-import type { SessionUser } from "./platform-sessions.js";
+import type { PlatformSessions, SessionUser } from "./platform-sessions.js";
 
 const TOKEN = SessionToken.of(SessionId.generate(), SessionSecret.generate());
+
+const NOW = new Date("2027-01-01T08:00:00Z");
+const LONG_AGO = new Date("2027-01-01T07:00:00Z");
 
 const USER: SessionUser = {
   id: PlatformUserId.generate(),
@@ -18,32 +23,85 @@ const USER: SessionUser = {
   role: "platform-staff",
 };
 
-const find = async (user: SessionUser | undefined) => {
-  const findUser = vi.fn(async () => user);
-  const sessions = { findUser, add: vi.fn(), end: vi.fn() };
-  const session = await new FindPlatformSession(sessions).execute(TOKEN);
-  return { session, findUser };
+const SESSION: Session = {
+  createdAt: NOW,
+  lastUsedAt: NOW,
+  secretStartedAt: NOW,
+  secretHash: SessionSecretHash.of(TOKEN.secret),
+  oldSecretHashes: [],
 };
 
-it("finds the user and permissions by the session's ID and the hash of its secret", async () => {
-  const { session, findUser } = await find(USER);
+const find = async (session: Session | undefined, user = USER) => {
+  const use = vi.fn<PlatformSessions["use"]>(
+    async (_id, decide) => session && { user, use: decide(session, NOW) },
+  );
+  const sessions = { use, add: vi.fn(), end: vi.fn() };
+  const found = await new FindPlatformSession(sessions).execute(TOKEN);
+  return { found, use };
+};
 
-  expect(session).toEqual({
-    id: TOKEN.id,
-    user: USER,
-    permissions: new Set(["own-platform-account.manage"]),
+describe("FindPlatformSession", () => {
+  it("finds the user and permissions by the session's ID and secret", async () => {
+    const { found, use } = await find(SESSION);
+
+    expect(found).toEqual({
+      id: TOKEN.id,
+      user: USER,
+      permissions: new Set(["own-platform-account.manage"]),
+    });
+    expect(use.mock.lastCall?.[0]).toBe(TOKEN.id);
   });
-  const [id, hash] = findUser.mock.lastCall as unknown as [
-    SessionId,
-    SessionSecretHash,
-  ];
-  expect(id).toBe(TOKEN.id);
-  expect(hash.reveal()).toBe(SessionSecretHash.of(TOKEN.secret).reveal());
-});
 
-it.each([
-  ["an unknown session", undefined],
-  ["a deactivated user", { ...USER, status: "deactivated" } as const],
-])("finds nothing for %s", async (_name, user) => {
-  expect((await find(user)).session).toBeUndefined();
+  it("returns the next token when a new secret is due", async () => {
+    const next = {
+      salt: RotationSalt.generate(),
+      hash: SessionSecretHash.of(SessionSecret.generate()),
+    };
+
+    const { found } = await find({
+      ...SESSION,
+      secretStartedAt: LONG_AGO,
+      next,
+    });
+
+    expect(found).toMatchObject({ user: USER });
+    expect((found as { nextToken: SessionToken }).nextToken.reveal()).toBe(
+      `${TOKEN.id}.${TOKEN.secret.next(next.salt).reveal()}`,
+    );
+  });
+
+  it("says whose session was copied", async () => {
+    const copied = {
+      ...SESSION,
+      secretHash: SessionSecretHash.of(SessionSecret.generate()),
+      secretStartedAt: LONG_AGO,
+      oldSecretHashes: [SESSION.secretHash],
+    };
+
+    expect((await find(copied)).found).toEqual({ copiedFrom: USER.id });
+  });
+
+  it.each([
+    ["an unknown session", undefined, USER],
+    [
+      "an unknown secret",
+      {
+        ...SESSION,
+        secretHash: SessionSecretHash.of(SessionSecret.generate()),
+      },
+      USER,
+    ],
+    [
+      "an expired session",
+      { ...SESSION, lastUsedAt: new Date("2027-01-01T06:00:00Z") },
+      USER,
+    ],
+    [
+      "a deactivated user",
+      SESSION,
+      { ...USER, status: "deactivated" } as const,
+    ],
+  ])("finds nothing for %s", async (_name, session, user) => {
+    expect((await find(session, user)).found).toBeUndefined();
+  });
 });

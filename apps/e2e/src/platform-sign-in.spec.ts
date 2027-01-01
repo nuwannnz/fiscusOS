@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PLATFORM_PASSWORD } from "./constants/platform-user.js";
 import { collectErrors } from "./helpers/collect-errors.js";
 import { findViolations } from "./helpers/find-violations.js";
@@ -14,6 +14,14 @@ test.beforeAll(() => {
 test.afterAll(() => {
   user.remove();
 });
+
+const signIn = async (page: Page) => {
+  await page.goto("/platform/sign-in");
+  await page.getByLabel("Email address").fill(user.email);
+  await page.getByLabel("Password").fill(PLATFORM_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).press("Enter");
+  await expect(pageHeading(page, "Platform home")).toBeVisible();
+};
 
 test("a platform user signs in and out by keyboard, and a copied cookie then stops working", async ({
   page,
@@ -81,4 +89,48 @@ test("a failed sign-in says why, and keeps the email address", async ({
     "nobody@example.com",
   );
   expect(await findViolations(page)).toEqual([]);
+});
+
+test("a session goes on with a new cookie, and ends when a copy of the old one is used", async ({
+  page,
+  context,
+  playwright,
+  baseURL,
+}) => {
+  await signIn(page);
+  const readCookie = async () => {
+    const [cookie] = await context.cookies();
+    return `${cookie?.name}=${cookie?.value}`;
+  };
+  const oldCookie = await readCookie();
+  user.passTime(10);
+
+  await page.reload();
+  await expect(pageHeading(page, "Platform home")).toBeVisible();
+  expect(await readCookie()).not.toBe(oldCookie);
+  await page.reload();
+  await expect(pageHeading(page, "Platform home")).toBeVisible();
+
+  user.passTime(1);
+  const copy = await playwright.request.newContext({
+    baseURL: String(baseURL),
+    extraHTTPHeaders: { Cookie: oldCookie },
+  });
+  const response = await copy.get("/v1/platform/sessions/current");
+  expect(response.status()).toBe(401);
+  await copy.dispose();
+
+  await page.reload();
+  await expect(pageHeading(page, "Platform sign-in")).toBeVisible();
+});
+
+test("a session that was not used for 2 hours leads to the sign-in page", async ({
+  page,
+}) => {
+  await signIn(page);
+  user.passTime(120);
+
+  await page.reload();
+
+  await expect(pageHeading(page, "Platform sign-in")).toBeVisible();
 });

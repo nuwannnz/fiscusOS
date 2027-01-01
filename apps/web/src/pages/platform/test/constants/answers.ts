@@ -3,10 +3,12 @@ import type { Answer } from "../../../../api/test/helpers/answer-in-turn.js";
 
 export const NO_CONTENT: Answer = { status: 204 };
 
-export const SIGNED_IN: Answer = {
+export const signedInAs = (name: string): Answer => ({
   status: 200,
-  body: { user: { name: "Ada", role: "platform-admin" } },
-};
+  body: { user: { id: `id-of-${name}`, name, role: "platform-admin" } },
+});
+
+export const SIGNED_IN = signedInAs("Ada");
 
 export const fail = (code: ErrorCode): Answer => ({
   status: ERRORS[code].status,
