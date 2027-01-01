@@ -11,6 +11,7 @@ import {
   ROOT,
   SAVE_DELAYS_MILLISECONDS,
 } from "./constants/dev-environment.mjs";
+import { LOCAL_PASSWORD, LOCAL_USERS } from "./constants/local-users.mjs";
 import {
   compose,
   run,
@@ -124,6 +125,35 @@ test("serves the web page", async () => {
 test("the web page's address also answers for the API", async () => {
   const status = JSON.parse(await readWeb("/v1/status"));
   assert.deepEqual(status, { database: "available" });
+});
+
+test("the seeded local users can sign in", async () => {
+  const sessions = `http://127.0.0.1:${env.API_PORT}/v1/platform/sessions`;
+  for (const { email, name, role } of LOCAL_USERS) {
+    const signIn = await fetch(sessions, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: LOCAL_PASSWORD }),
+    });
+    assert.equal(signIn.status, 204);
+    const [cookie] = signIn.headers.getSetCookie();
+    const response = await fetch(`${sessions}/current`, {
+      headers: { Cookie: cookie.split(";")[0] },
+    });
+    const { user } = await response.json();
+    assert.deepEqual([user.name, user.role], [name, role]);
+  }
+});
+
+test("seeding again keeps a local user's changes", async () => {
+  const read = () =>
+    query("SELECT name FROM platform_users ORDER BY email", "fiscus_os");
+  await query(
+    "UPDATE platform_users SET name = 'Changed' WHERE role = 'platform-admin'",
+    "fiscus_os",
+  );
+  await run(env, "pnpm", "dev:seed");
+  assert.equal(await read(), "Changed\nLocal Staff");
 });
 
 test("runs Postgres 19", async () => {
