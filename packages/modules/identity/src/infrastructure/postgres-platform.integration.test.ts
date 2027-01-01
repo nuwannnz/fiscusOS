@@ -131,4 +131,30 @@ describe("platform identity in Postgres", () => {
     ]);
     expect(JSON.stringify(rows)).not.toContain(secret.reveal());
   });
+
+  it("finds a session's user only with its own secret, until it ends", async () => {
+    const admin = createAdmin("ada@example.com");
+    await users.addFirstAdmin(admin, hash);
+    const sessions = new PostgresPlatformSessions(pool);
+    const create = async () => {
+      const id = SessionId.generate();
+      const secretHash = SessionSecretHash.of(SessionSecret.generate());
+      await sessions.add({ id, userId: admin.id, secretHash });
+      return { id, secretHash };
+    };
+    const [first, second] = [await create(), await create()];
+
+    const found = await sessions.findUser(first.id, first.secretHash);
+    expect(found?.id.toString()).toBe(admin.id.toString());
+    expect(found?.name.toString()).toBe("Ada");
+    expect(found).toMatchObject({ status: "active", role: "platform-admin" });
+    expect(
+      await sessions.findUser(first.id, second.secretHash),
+    ).toBeUndefined();
+
+    await sessions.end(first.id);
+
+    expect(await sessions.findUser(first.id, first.secretHash)).toBeUndefined();
+    expect(await sessions.findUser(second.id, second.secretHash)).toBeDefined();
+  });
 });

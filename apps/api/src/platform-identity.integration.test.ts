@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { queryDatabase, startMigratedDatabase } from "@fiscus-os/db/testing";
 import {
   afterAll,
@@ -12,7 +12,7 @@ import {
 import { ADMIN, ADMIN_CREDENTIALS } from "./test/constants/platform-admin.js";
 import { assertError } from "./test/helpers/assert-error.js";
 import { createAdmin } from "./test/helpers/create-admin.js";
-import { parseEntries } from "./test/helpers/read-entries.js";
+import { parseEntries, waitForEntries } from "./test/helpers/read-entries.js";
 import { startHealthyApi } from "./test/helpers/start-healthy-api.js";
 
 describe("platform identity", () => {
@@ -29,7 +29,7 @@ describe("platform identity", () => {
   beforeEach(async () => {
     await queryDatabase(
       database.adminUrl,
-      "TRUNCATE platform_users, platform_sessions",
+      "TRUNCATE platform_users, platform_sessions, platform_sign_in_attempts",
     );
   });
 
@@ -100,17 +100,17 @@ describe("platform identity", () => {
     });
   });
 
+  const signIn = (url: string, body: object, headers = {}) =>
+    fetch(`${url}/v1/platform/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...headers },
+      body: JSON.stringify(body),
+    });
+
   describe("POST /v1/platform/sessions", () => {
     beforeEach(() => {
       expect(createAdmin(database.platformUrl).status).toBe(0);
     });
-
-    const signIn = (url: string, body: object) =>
-      fetch(`${url}/v1/platform/sessions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
 
     it("gives the first admin a session cookie, and stores only a hash of its secret", async () => {
       const { url } = await startHealthyApi(database);
@@ -199,6 +199,128 @@ describe("platform identity", () => {
       );
       expect(new Set(cookies).size).toBe(5);
       expect(await query("SELECT * FROM platform_sessions")).toHaveLength(5);
+    });
+
+    it("slows down repeated attempts for a known and an unknown account alike", async () => {
+      const { url } = await startHealthyApi(database);
+
+      for (const email of [ADMIN.email, "nobody@example.com"]) {
+        const attempt = () => signIn(url, { email, password: "wrong" });
+        for (let count = 0; count < 5; count += 1) {
+          await assertError(await attempt(), "sign_in_failed");
+        }
+        await assertError(await attempt(), "too_many_attempts");
+      }
+      const response = await signIn(url, ADMIN_CREDENTIALS);
+      await assertError(response, "too_many_attempts");
+
+      await query(
+        "UPDATE platform_sign_in_attempts SET next_attempt_at = now()",
+      );
+      expect((await signIn(url, ADMIN_CREDENTIALS)).status).toBe(204);
+    });
+
+    it("counts by the address that a trusted proxy names, and by no other", async () => {
+      const countAddresses = async (settings: NodeJS.ProcessEnv) => {
+        await query("TRUNCATE platform_sign_in_attempts");
+        const { url } = await startHealthyApi(database, settings);
+        for (const address of ["192.0.2.1", "192.0.2.2"]) {
+          const headers = { "X-Forwarded-For": address };
+          await signIn(url, { email: ADMIN.email, password: "wrong" }, headers);
+        }
+        const rows = await query("SELECT * FROM platform_sign_in_attempts");
+        // One row is the account's.
+        return rows.length - 1;
+      };
+
+      expect(await countAddresses({})).toBe(1);
+      expect(await countAddresses({ TRUSTED_PROXIES: "127.0.0.1" })).toBe(2);
+    });
+  });
+
+  describe("/v1/platform/sessions/current", () => {
+    let api: Awaited<ReturnType<typeof startHealthyApi>>;
+    let cookie: string;
+
+    beforeEach(async () => {
+      expect(createAdmin(database.platformUrl).status).toBe(0);
+      api = await startHealthyApi(database);
+      cookie = await createCookie();
+    });
+
+    const createCookie = async () => {
+      const response = await signIn(api.url, ADMIN_CREDENTIALS);
+      return response.headers.getSetCookie()[0]?.split(";")[0] ?? "";
+    };
+
+    const send = (method: string, headers: Record<string, string>) =>
+      fetch(`${api.url}/v1/platform/sessions/current`, { method, headers });
+
+    it("says who is signed in, and logs their ID", async () => {
+      const response = await send("GET", { Cookie: `theme=dark; ${cookie}` });
+
+      expect(response.status).toBe(200);
+      expect(await response.json()).toStrictEqual({
+        user: { name: ADMIN.name, role: "platform-admin" },
+      });
+      const [user] = await query("SELECT id FROM platform_users");
+      await waitForEntries(api.output, {
+        route: "/v1/platform/sessions/current",
+        status: 200,
+        userId: user.id,
+      });
+    });
+
+    it("refuses a missing, changed or unknown cookie", async () => {
+      const [name] = cookie.split("=");
+      const other = `${name}=${randomUUID()}.${cookie.split(".")[1]}`;
+      const changed = cookie.slice(0, -4) + "AAAA";
+
+      for (const Cookie of ["", `${name}=`, `${name}=text`, other, changed]) {
+        await assertError(await send("GET", { Cookie }), "not_signed_in");
+      }
+    });
+
+    it("applies a changed role and a deactivation to the next request", async () => {
+      await query("UPDATE platform_users SET role = 'platform-staff'");
+      const response = await send("GET", { Cookie: cookie });
+      expect(await response.json()).toMatchObject({
+        user: { role: "platform-staff" },
+      });
+
+      await query("UPDATE platform_users SET status = 'deactivated'");
+
+      await assertError(await send("GET", { Cookie: cookie }), "not_signed_in");
+    });
+
+    it("signs out on the server, so that a copied cookie stops working", async () => {
+      const otherCookie = await createCookie();
+
+      const response = await send("DELETE", { Cookie: cookie });
+
+      expect(response.status).toBe(204);
+      expect(response.headers.getSetCookie()).toEqual([
+        expect.stringMatching(
+          /^__Host-fiscus_platform_session=; Path=\/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; Secure; SameSite=Strict$/,
+        ),
+      ]);
+      for (const method of ["GET", "DELETE"]) {
+        await assertError(
+          await send(method, { Cookie: cookie }),
+          "not_signed_in",
+        );
+      }
+      expect((await send("GET", { Cookie: otherCookie })).status).toBe(200);
+    });
+
+    it("refuses to sign out for another site, and keeps the session", async () => {
+      const response = await send("DELETE", {
+        Cookie: cookie,
+        "Sec-Fetch-Site": "cross-site",
+      });
+
+      await assertError(response, "cross_site_request");
+      expect((await send("GET", { Cookie: cookie })).status).toBe(200);
     });
   });
 });

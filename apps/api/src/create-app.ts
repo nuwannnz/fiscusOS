@@ -21,7 +21,7 @@ export const createApp = async (module: Type | DynamicModule) => {
   app.use(logRequest);
   app.useGlobalFilters(new ErrorFilter(app.getHttpAdapter()));
   // NestJS fixes the guards of each route inside init().
-  app.useGlobalGuards(new AccessGuard());
+  app.useGlobalGuards(new AccessGuard(app));
   // Built before the start, so a schema that JSON cannot carry stops it.
   app.get(OpenApiController).document = createOpenApiDocument(app);
   await app.init();

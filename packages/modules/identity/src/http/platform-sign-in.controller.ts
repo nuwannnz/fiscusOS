@@ -6,26 +6,19 @@ import { REQUEST } from "@nestjs/core";
 import {
   EmailAddress,
   InvalidValueError,
+  NetworkAddress,
   Password,
   type PlatformSignIn,
+  type SignInRefusal,
   SignInPlatformUser,
 } from "../application/sign-in-platform-user.js";
 import {
   PLATFORM_SESSION_COOKIE,
   SESSION_COOKIE_OPTIONS,
 } from "./constants/session-cookie.js";
+import type { PlatformRequest } from "./platform-request.js";
 
 type Credentials = RouteInputs<typeof platformSignInRoute>["body"];
-
-interface RequestWithResponse {
-  readonly res: {
-    cookie(
-      name: string,
-      value: string,
-      options: typeof SESSION_COOKIE_OPTIONS,
-    ): void;
-  };
-}
 
 // A described method receives only its inputs, so the response comes from the
 // request, which makes this controller one for each request.
@@ -34,13 +27,14 @@ export class PlatformSignInController {
   constructor(
     @Inject(SignInPlatformUser)
     private readonly signInPlatformUser: SignInPlatformUser,
-    @Inject(REQUEST) private readonly request: RequestWithResponse,
+    @Inject(REQUEST) private readonly request: PlatformRequest,
   ) {}
 
   @Route(platformSignInRoute)
   async signIn({ body }: { body: Credentials }): Promise<undefined> {
     const signIn = await this.check(body);
-    if (!signIn) throw new ApiError("sign_in_failed");
+    if (signIn === "too_soon") throw new ApiError("too_many_attempts");
+    if (signIn === "failed") throw new ApiError("sign_in_failed");
 
     addLogContext({ userId: signIn.userId.toString() });
     this.request.res.cookie(
@@ -53,14 +47,18 @@ export class PlatformSignInController {
   private async check({
     email,
     password,
-  }: Credentials): Promise<PlatformSignIn | undefined> {
+  }: Credentials): Promise<PlatformSignIn | SignInRefusal> {
     let address: EmailAddress;
     try {
       address = EmailAddress.from(email);
     } catch (error) {
-      if (error instanceof InvalidValueError) return undefined;
+      if (error instanceof InvalidValueError) return "failed";
       throw error;
     }
-    return this.signInPlatformUser.execute(address, Password.from(password));
+    return this.signInPlatformUser.execute(
+      address,
+      Password.from(password),
+      NetworkAddress.from(this.request.ip ?? ""),
+    );
   }
 }

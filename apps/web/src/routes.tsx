@@ -2,6 +2,11 @@ import type { RouteObject } from "react-router";
 import { ErrorPage } from "./pages/error-page.js";
 import { HomePage } from "./pages/home-page.js";
 import { NotFoundPage } from "./pages/not-found-page.js";
+import { PLATFORM_ROUTE_ID } from "./pages/platform/constants/platform.js";
+import { loadPlatformUser } from "./pages/platform/load-platform-user.js";
+import { signIn, signOut } from "./pages/platform/platform-actions.js";
+import { PlatformHomePage } from "./pages/platform/platform-home-page.js";
+import { PlatformSignInPage } from "./pages/platform/platform-sign-in-page.js";
 import { loadSystemStatus } from "./pages/system-status/load-system-status.js";
 import { SystemStatusPage } from "./pages/system-status/system-status-page.js";
 import { Layout } from "./shell/layout.js";
@@ -33,5 +38,17 @@ export const routes = createRoutes([
     path: "status",
     element: <SystemStatusPage />,
     loader: loadSystemStatus,
+  },
+  {
+    path: "platform",
+    children: [
+      { path: "sign-in", element: <PlatformSignInPage />, action: signIn },
+      { path: "sign-out", action: signOut },
+      {
+        id: PLATFORM_ROUTE_ID,
+        loader: loadPlatformUser,
+        children: [{ index: true, element: <PlatformHomePage /> }],
+      },
+    ],
   },
 ]);

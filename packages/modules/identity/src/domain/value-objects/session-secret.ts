@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { SESSION_SECRET_BYTES } from "./constants/limits.js";
+import { SESSION_SECRET_PATTERN } from "./constants/patterns.js";
+import { InvalidValueError } from "./invalid-value-error.js";
 import { SecretText } from "./secret-text.js";
 
 export class SessionSecretHash extends SecretText {
@@ -20,5 +22,12 @@ export class SessionSecret extends SecretText {
     return new SessionSecret(
       randomBytes(SESSION_SECRET_BYTES).toString("base64url"),
     );
+  }
+
+  static from(text: string): SessionSecret {
+    if (!SESSION_SECRET_PATTERN.test(text)) {
+      throw new InvalidValueError("Expected a session secret.");
+    }
+    return new SessionSecret(text);
   }
 }

@@ -230,7 +230,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - Entity access within an organisation (AI-9) is checked by the application on every request, backed by composite keys.
 - Sign-in first resolves the organisation from its URL or organisation field (AC-8), then runs in that organisation's context.
 - The "Forgot your organisation?" lookup is the only organisation-user query that crosses tenants. It returns only the organisations linked to an email address, and the result is only ever emailed to that address.
-- Platform users and their sessions are in `platform_users` and `platform_sessions`, which belong to no organisation. Only the platform role can use them. The API connects with both runtime roles, in separate pools.
+- Platform users, their sessions and their sign-in attempts are in `platform_users`, `platform_sessions` and `platform_sign_in_attempts`, which belong to no organisation. Only the platform role can use them. The API connects with both runtime roles, in separate pools.
 - Support access uses the application role in a read-only transaction, after checking for a current grant.
 - A CI check inspects the migrated database. Every table in every schema except Postgres's own is a tenant table unless it is listed, with a reason, in `packages/db/src/test/constants/non-tenant-tables.ts`. It fails if a tenant table lacks a non-null `uuid` `org_id`, lacks enabled and forced RLS, has any policy other than the one below, has a foreign key to another tenant table that does not match `org_id` to `org_id`, or lets a runtime role truncate it, refer to it or add triggers to it. It also fails for a materialized view that is not listed.
 
@@ -265,10 +265,10 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - `Route` checks the body together with the parameters and query. It refuses a body that is not described, or in a format the API cannot read, with 400. An empty body counts as no body. The API must be created with NestJS's `rawBody` option, which shows that a body sent in chunks is empty.
 - `Route` checks every response against its description before sending it. Unlisted fields are removed, and a response that does not match fails with 500. A method whose result does not match does not compile.
 - A route is public or names the permission it needs. It says so with `access` in its description, or with `Access` from `contracts/nest` on a method without one.
-- Every route is refused unless it is public, before its input is checked. A route that needs a permission returns `not_signed_in` until the user signs in, and one that declares nothing returns `forbidden`. Edition limits are checked in the same place (ED-2).
+- Every route is refused unless it is public, before its input is checked. A route that needs a permission returns `not_signed_in` until the user signs in, and `forbidden` if their role lacks it. One that declares nothing returns `forbidden`. Edition limits are checked in the same place (ED-2).
 - A route is never registered directly with Express, where access is not checked, and CI fails if one is. NestJS middleware limited to one controller or HTTP method looks the same, so it fails too. Middleware that answers a request by itself, and a controller's method given to Express directly, cannot be detected, so review covers them.
 - CI fails if a route of the API declares no access, or is public without being in `apps/api/src/test/constants/public-routes.ts`, with a reason. The product owner reviews additions.
-- Permissions are read from the database on each request, so revocation is immediate (AC-5).
+- The session, its user and their role are read from the database on each request, so revocation is immediate (AC-5). Each platform role's permissions are listed in the `identity` module. Every platform user has `own-platform-account.manage`, to see who they are and manage their own session.
 - Errors have stable codes and say how to fix the problem (UX-5).
 - The error codes, each with its status and message, and the error format are in `contracts`. The format for clients accepts any code, so an older client can read a newer one.
 - A controller fails with `ApiError` from `contracts/nest`, which the API returns in the error format. A request that does not match its description fails with `invalid_request` and lists every invalid field, without repeating submitted values. Messages written by hand in a description must not repeat them either, so review covers it.
@@ -280,6 +280,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - The page and the API share one address. In development, Vite passes `/v1` on to the API.
 - `GET /v1/status` is public and says only whether the database answers. Callers share one check, so requests cannot use up the database connections.
 - A page loads its data in a React Router loader. The layout stays when a page loads or fails, and a slow load is announced without removing the current page. The error page shows only the message and request ID of an `ApiFailure`.
+- Platform pages are under `/platform`. One route loads the signed-in platform user for all of them, and leads to `/platform/sign-in` when there is none.
 - The content security policy is in `apps/web/src/build`. It allows only the app's own files, with no inline code. The built page holds it, but browsers accept `frame-ancestors` only in a header, so **whatever serves the web app must also send the policy as a header**, and return the page for unknown addresses. Zod runs without `eval`, which the policy blocks.
 - The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library. See [design-system.md](design-system.md).
 - The design has a light and a dark theme that share the same token names. Tables have clear lines between cells, cards have soft edges, and table rows are compact (32px) by default.
@@ -291,7 +292,7 @@ The API cannot tell the web app from any other HTTP client, so security never de
 - **Server-side sessions.** The browser holds a session ID and an unguessable secret in an `HttpOnly`, `Secure`, `SameSite` cookie, limited to the exact host. The database stores only a hash of the secret. Page scripts and browser storage never hold it. Platform users have their own cookie, `__Host-fiscus_platform_session`, which is `SameSite=Strict`.
 - **Expiry.** Sessions end after 2 hours idle, or 12 hours in total. Sign-in issues a new session ID, and a password change ends the user's other sessions.
 - **Password re-entry** is required for sensitive actions: changing roles, reopening a period, exporting all data and creating API credentials.
-- **Browser protections.** State-changing requests that use a session cookie are checked for CSRF, and the web app has a strict content security policy. CORS is not treated as access control.
+- **Browser protections.** Every request that can change something is checked for CSRF before its access, including sign-in, and one sent by another site fails with `cross_site_request`. The check uses `Sec-Fetch-Site`, or else compares `Origin` with the address called, so a proxy must keep the `Host` header. A request with neither header is not from a browser, and is let through. The web app has a strict content security policy. CORS is not treated as access control.
 - **Leak prevention.** Traffic is HTTPS only, except on a local machine. Sensitive values are never logged; see [Logging](#logging).
 - **Visibility.** Users can see and end their active sessions. Sign-ins and ended sessions are recorded in the audit log.
 - **Replay.** Idempotency keys stop an exact replay from posting twice. They do not stop a stolen session from sending new requests.
@@ -325,7 +326,11 @@ Binding sessions to a device is not in the first release.
 - New passwords are not checked against lists of known breached passwords. The product owner decided this on 2027-01-01.
 - Passwords are hashed with Argon2id, which Node provides, using 19 MiB of memory, 2 passes and 1 lane. Each hash keeps the cost it was made with, so the cost can be raised later.
 - Sign-in answers every refusal with `sign_in_failed`, whether the address is unknown, the password is wrong or the user is deactivated. It checks a password of the same cost each time, so the time taken does not tell either.
-- Repeated sign-in attempts are slowed down, without permanently locking the account.
+- Repeated sign-in attempts are slowed down, without locking the account. An account has 5 free attempts and a network address 20. Each further attempt has to wait, for 1 second at first, doubling up to 1 minute. One that comes too soon fails with `too_many_attempts`, whether or not the account exists, and is not counted.
+- An attempt is counted before its password is checked, so parallel attempts cannot pass together. Signing in clears the account's attempts, and an hour without attempts clears them all. They are in `platform_sign_in_attempts`, with email and network addresses only as hashes.
+- An address that an account signed in from is remembered for 30 days, and the account's attempts there are counted apart. Attempts from elsewhere therefore cannot keep a user out. From a new address, a user may have to compete with an attacker for the next attempt while an attack lasts.
+- An IPv6 address counts as its /64 network, because one person can use all of it.
+- The network address is that of the connection. Behind a proxy, `TRUSTED_PROXIES` must list the proxy's IP addresses or ranges. Only they can name another address, in `X-Forwarded-For`. Without the setting, everyone behind the proxy shares one address.
 
 ### API credentials
 

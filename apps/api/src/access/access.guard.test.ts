@@ -68,6 +68,19 @@ describe("access to the real application's routes", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  it.each(["/v1/protected/one", "/undeclared", "/v1/platform/sessions"])(
+    "refuses a change sent by another site to %s",
+    async (path) => {
+      const response = await fetch(`${url}${path}`, {
+        method: path.includes("protected") ? "PUT" : "POST",
+        headers: { Origin: "https://evil.example" },
+      });
+
+      await assertError(response, "cross_site_request");
+      expect(run).not.toHaveBeenCalled();
+    },
+  );
+
   it("returns not_found for an unknown path", async () => {
     await assertError(await fetch(`${url}/unknown`), "not_found");
   });

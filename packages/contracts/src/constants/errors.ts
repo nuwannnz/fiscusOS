@@ -16,6 +16,11 @@ export const ERRORS = {
     status: 403,
     message: "You do not have access to this.",
   },
+  cross_site_request: {
+    status: 403,
+    message:
+      "This request came from another site. Open fiscusOS and try there.",
+  },
   not_found: {
     status: 404,
     message: "Nothing was found at this address.",
@@ -23,6 +28,10 @@ export const ERRORS = {
   request_too_large: {
     status: 413,
     message: "The request is too large. Send less data.",
+  },
+  too_many_attempts: {
+    status: 429,
+    message: "Too many attempts to sign in. Wait a minute, then try again.",
   },
   internal_error: {
     status: 500,

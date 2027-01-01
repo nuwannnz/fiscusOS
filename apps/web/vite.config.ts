@@ -3,7 +3,13 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { securityPolicy } from "./src/build/security-policy.js";
 
-const proxy = { "/v1": process.env.API_ADDRESS ?? "http://127.0.0.1:3000" };
+const proxy = {
+  "/v1": {
+    target: process.env.API_ADDRESS ?? "http://127.0.0.1:3000",
+    // The API compares the page's address with the one it was called at.
+    changeOrigin: false,
+  },
+};
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), securityPolicy()],

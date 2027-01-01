@@ -88,6 +88,19 @@ describe("the platform tables", () => {
     });
   });
 
+  it("refuse a sign-in attempt whose subject is not hashed", async () => {
+    await expect(
+      insert("platform_sign_in_attempts", {
+        subject_hash: PLATFORM_USER.email,
+        attempts: "1",
+        next_attempt_at: "now",
+        forget_at: "now",
+      }),
+    ).rejects.toMatchObject({
+      constraint: "platform_sign_in_attempts_subject_hash_check",
+    });
+  });
+
   it("refuse a session of an unknown user", async () => {
     await expect(
       insert("platform_sessions", PLATFORM_SESSION),
@@ -100,13 +113,14 @@ describe("the platform tables", () => {
     "UPDATE platform_users SET role = 'platform-staff'",
     "DELETE FROM platform_users",
     "TRUNCATE platform_users CASCADE",
-    "SELECT * FROM platform_sessions",
-    "DELETE FROM platform_sessions",
+    "UPDATE platform_sessions SET created_at = now()",
+    "TRUNCATE platform_sessions",
+    "TRUNCATE platform_sign_in_attempts",
   ])("refuse the platform role: %s", async (sql) => {
     await expect(client.query(sql)).rejects.toThrow("permission denied");
   });
 
-  it.each(["platform_users", "platform_sessions"])(
+  it.each(["platform_users", "platform_sessions", "platform_sign_in_attempts"])(
     "do not let the application role read or add to %s",
     async (table) => {
       for (const sql of [
