@@ -7,12 +7,14 @@
     "build": "tsc --build",
     "typecheck": "tsc --build",
     "start": "node dist/main.js",
+    "platform:create-admin": "tsc --build && node dist/create-first-admin.js",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts"
   },
   "dependencies": {
     "@fiscus-os/contracts": "workspace:*",
     "@fiscus-os/db": "workspace:*",
+    "@fiscus-os/identity": "workspace:*",
     "@fiscus-os/logger": "workspace:*",
     "@fiscus-os/system": "workspace:*",
     "@nestjs/common": "12.7.6",

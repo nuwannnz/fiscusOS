@@ -3,11 +3,18 @@ import { STARTUP_TIMEOUT_MS } from "../constants/startup.js";
 import { findFreePort } from "./find-free-port.js";
 import { startApi } from "./start-api.js";
 
-export const startHealthyApi = async (applicationUrl: string) => {
+export const startHealthyApi = async ({
+  applicationUrl,
+  platformUrl,
+}: {
+  applicationUrl: string;
+  platformUrl: string;
+}) => {
   const port = await findFreePort();
   const api = startApi({
     PORT: String(port),
     DATABASE_APPLICATION_URL: applicationUrl,
+    DATABASE_PLATFORM_URL: platformUrl,
   });
   const url = `http://127.0.0.1:${port}`;
   const health = await vi.waitFor(() => fetch(`${url}/health`), {

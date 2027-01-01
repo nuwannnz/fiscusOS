@@ -40,11 +40,11 @@ describe("API process with its database", () => {
   const connections = () =>
     queryDatabase(
       database.adminUrl,
-      "SELECT pid FROM pg_stat_activity WHERE usename = 'fiscus_application'",
+      "SELECT pid FROM pg_stat_activity WHERE usename IN ('fiscus_application', 'fiscus_platform')",
     );
 
   it("starts with valid configuration and returns the health response over real HTTP", async () => {
-    const { health } = await startHealthyApi(database.applicationUrl);
+    const { health } = await startHealthyApi(database);
 
     expect(health.status).toBe(200);
     expect(health.headers.get("X-Request-Id")).toMatch(UUID);
@@ -52,7 +52,7 @@ describe("API process with its database", () => {
   });
 
   it("answers an unknown path in the error format", async () => {
-    const { url } = await startHealthyApi(database.applicationUrl);
+    const { url } = await startHealthyApi(database);
 
     const response = await fetch(`${url}/unknown`);
 
@@ -60,7 +60,7 @@ describe("API process with its database", () => {
   });
 
   it("serves its API document, which lists the described routes and not /health", async () => {
-    const { url } = await startHealthyApi(database.applicationUrl);
+    const { url } = await startHealthyApi(database);
 
     const response = await fetch(`${url}/v1/openapi.json`);
 
@@ -69,15 +69,14 @@ describe("API process with its database", () => {
     expect(Object.keys(paths)).toStrictEqual([
       "/v1/openapi.json",
       "/v1/status",
+      "/v1/platform/sessions",
     ]);
   });
 
   it.each(["SIGTERM", "SIGINT"] as const)(
     "exits cleanly on %s",
     async (stopSignal) => {
-      const { child, closed, url } = await startHealthyApi(
-        database.applicationUrl,
-      );
+      const { child, closed, url } = await startHealthyApi(database);
       const stopped = Date.now();
 
       child.kill(stopSignal);
@@ -90,9 +89,7 @@ describe("API process with its database", () => {
   );
 
   it("writes only JSON from start to stop", async () => {
-    const { child, closed, output, url } = await startHealthyApi(
-      database.applicationUrl,
-    );
+    const { child, closed, output, url } = await startHealthyApi(database);
     await fetch(`${url}/unknown`);
 
     child.kill("SIGTERM");
@@ -122,6 +119,7 @@ describe("API process with its database", () => {
     const { output, closed } = startApi({
       PORT: String(port),
       DATABASE_APPLICATION_URL: database.applicationUrl,
+      DATABASE_PLATFORM_URL: database.platformUrl,
     });
 
     expect(await closed).toEqual({ code: 1, signal: null });
@@ -152,6 +150,14 @@ describe("API process with its database", () => {
     );
   });
 
+  it("refuses to use the application role for platform administration", async () => {
+    await assertRefused(
+      database.applicationUrl,
+      "The API connects only as the role fiscus_platform.",
+      overrideLogin(database.platformUrl, database.applicationUrl),
+    );
+  });
+
   it("refuses a wrong password without printing it or the URL", async () => {
     const url = new URL(database.applicationUrl);
     url.password = "wrong-secret";
@@ -177,13 +183,13 @@ describe("API process with its database", () => {
   });
 
   it("keeps running when Postgres closes an idle connection", async () => {
-    const { child, url } = await startHealthyApi(database.applicationUrl);
+    const { child, url } = await startHealthyApi(database);
 
     const terminated = await queryDatabase(
       database.adminUrl,
-      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'fiscus_application'",
+      "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename IN ('fiscus_application', 'fiscus_platform')",
     );
-    expect(terminated).toHaveLength(1);
+    expect(terminated).toHaveLength(2);
     await delay(CRASH_WINDOW_MS);
 
     expect(child.exitCode).toBeNull();
@@ -238,9 +244,7 @@ describe("API process with a stronger application role", () => {
 describe("API process whose database stops", () => {
   it("keeps running, and says only that the database is unavailable", async () => {
     const database = await startMigratedDatabase();
-    const { child, output, url } = await startHealthyApi(
-      database.applicationUrl,
-    );
+    const { child, output, url } = await startHealthyApi(database);
     const readStatus = async () => {
       const response = await fetch(`${url}/v1/status`);
       return { status: response.status, body: await response.json() };
