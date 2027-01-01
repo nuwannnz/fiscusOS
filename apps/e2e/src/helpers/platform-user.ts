@@ -1,0 +1,26 @@
+import { randomUUID } from "node:crypto";
+import { PLATFORM_PASSWORD_HASH } from "../constants/platform-user.js";
+import { runCompose } from "./run-compose.js";
+
+const runSql = (sql: string) =>
+  runCompose(
+    ...["exec", "--no-TTY", "postgres", "psql", "--username=postgres"],
+    ...["--dbname=fiscus_os", "--set=ON_ERROR_STOP=1", `--command=${sql}`],
+  );
+
+/**
+ * Adds a staff user of its own, so that a developer's admin stays as it is.
+ * The command that creates an admin refuses when there is one.
+ */
+export const addPlatformUser = () => {
+  const id = randomUUID();
+  const email = `${id}@example.com`;
+  // Attempts of earlier runs would make this one wait.
+  runSql(`DELETE FROM platform_sign_in_attempts;
+    INSERT INTO platform_users (id, name, email, status, role, password_hash)
+    VALUES ('${id}', 'Ada Lovelace', '${email}', 'active', 'platform-staff', '${PLATFORM_PASSWORD_HASH}')`);
+  const remove = () =>
+    runSql(`DELETE FROM platform_sessions WHERE user_id = '${id}';
+      DELETE FROM platform_users WHERE id = '${id}'`);
+  return { email, remove };
+};

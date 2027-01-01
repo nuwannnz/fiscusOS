@@ -6,15 +6,19 @@ import {
   useLocation,
   useNavigate,
   useNavigation,
+  useRouteLoaderData,
 } from "react-router";
+import { PLATFORM_ROUTE_ID } from "../pages/platform/constants/platform.js";
 import { APP_NAME, LOCALE, TABS } from "./constants/shell.js";
 import { useFocusOnNavigation } from "./helpers/use-focus-on-navigation.js";
 import { useIsSlow } from "./helpers/use-is-slow.js";
 import { LoadingMessage } from "./loading-message.js";
+import { PlatformBar } from "./platform-bar.js";
 
 export const Layout = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const isPlatform = useRouteLoaderData(PLATFORM_ROUTE_ID) !== undefined;
   const main = useFocusOnNavigation(pathname);
   // The current page stays, so that anything typed in it is not lost.
   const isSlow = useIsSlow(useNavigation().state !== "idle");
@@ -25,7 +29,11 @@ export const Layout = () => {
         navigate={(href) => void navigate(href)}
         useHref={useHref}
       >
-        <TopBar title={APP_NAME} tabs={TABS} current={pathname} />
+        {isPlatform ? (
+          <PlatformBar current={pathname} />
+        ) : (
+          <TopBar title={APP_NAME} tabs={TABS} current={pathname} />
+        )}
         <main
           ref={main}
           tabIndex={-1}
