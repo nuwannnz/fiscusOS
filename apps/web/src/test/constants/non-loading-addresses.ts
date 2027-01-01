@@ -9,6 +9,7 @@ export const NON_LOADING_ADDRESSES: ReadonlySet<string> = new Set([
   "http://www.w3.org/1999/xlink",
   "http://www.w3.org/2000/svg",
   "http://www.w3.org/XML/1998/namespace",
+  "https://github.com/ungap/url-search-params.",
   "https://json-schema.org/draft/2020-12/schema",
   "https://react.dev/errors/",
   "https://tailwindcss.com",

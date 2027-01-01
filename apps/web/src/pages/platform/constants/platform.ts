@@ -1,4 +1,5 @@
 export const PLATFORM_HOME = "/platform";
+export const PLATFORM_USERS = "/platform/users";
 export const PLATFORM_SIGN_IN = "/platform/sign-in";
 export const PLATFORM_SIGN_OUT = "/platform/sign-out";
 

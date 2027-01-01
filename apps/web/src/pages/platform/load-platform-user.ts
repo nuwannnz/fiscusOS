@@ -17,8 +17,11 @@ export const loadPlatformUser = async (): Promise<PlatformUser> => {
   }
 };
 
-/** If loading again failed too, it would replace the page, and lose its form. */
-export const shouldLoadPlatformUser = ({
+/**
+ * For every loader of a platform page. If loading again failed too, it would
+ * replace the page, and lose its form.
+ */
+export const keepPageAfterFailure = ({
   actionResult,
   defaultShouldRevalidate,
 }: ShouldRevalidateFunctionArgs) =>
