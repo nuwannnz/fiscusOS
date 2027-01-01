@@ -1,9 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { PLATFORM_PASSWORD } from "./constants/platform-user.js";
 import { collectErrors } from "./helpers/collect-errors.js";
 import { findViolations } from "./helpers/find-violations.js";
 import { pageHeading } from "./helpers/page-heading.js";
 import { addPlatformUser } from "./helpers/platform-user.js";
+import { signIn } from "./helpers/sign-in.js";
 
 let user: ReturnType<typeof addPlatformUser>;
 
@@ -14,14 +15,6 @@ test.beforeAll(() => {
 test.afterAll(() => {
   user.remove();
 });
-
-const signIn = async (page: Page) => {
-  await page.goto("/platform/sign-in");
-  await page.getByLabel("Email address").fill(user.email);
-  await page.getByLabel("Password").fill(PLATFORM_PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).press("Enter");
-  await expect(pageHeading(page, "Platform home")).toBeVisible();
-};
 
 test("a platform user signs in and out by keyboard, and a copied cookie then stops working", async ({
   page,
@@ -97,7 +90,7 @@ test("a session goes on with a new cookie, and ends when a copy of the old one i
   playwright,
   baseURL,
 }) => {
-  await signIn(page);
+  await signIn(page, user.email, PLATFORM_PASSWORD);
   const readCookie = async () => {
     const [cookie] = await context.cookies();
     return `${cookie?.name}=${cookie?.value}`;
@@ -127,7 +120,7 @@ test("a session goes on with a new cookie, and ends when a copy of the old one i
 test("a session that was not used for 2 hours leads to the sign-in page", async ({
   page,
 }) => {
-  await signIn(page);
+  await signIn(page, user.email, PLATFORM_PASSWORD);
   user.passTime(120);
 
   await page.reload();
