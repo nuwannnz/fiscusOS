@@ -15,9 +15,8 @@ import {
   SESSION_TOTAL_LIMIT_MS,
 } from "../domain/constants/session-limits.js";
 import type { Session, SessionUse } from "../domain/session.js";
-import { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
-import { PlatformUserName } from "../domain/value-objects/platform-user-name.js";
 import type { SessionId } from "../domain/value-objects/session-id.js";
+import { toPlatformUser, USER_COLUMNS } from "./helpers/platform-user-row.js";
 import { toSession, toSessionRow } from "./helpers/session-row.js";
 
 const timeBefore = (duration: number) =>
@@ -59,12 +58,7 @@ export class PostgresPlatformSessions implements PlatformSessions {
         .with(locked)
         .select({
           session: locked._.selectedFields,
-          user: {
-            id: platformUsers.id,
-            name: platformUsers.name,
-            status: platformUsers.status,
-            role: platformUsers.role,
-          },
+          user: USER_COLUMNS,
           // Read once the lock is held, unlike now(), which is the time before
           // waiting for it. Every API server shares the database's clock.
           now: sql`clock_timestamp()`.mapWith(table.lastUsedAt),
@@ -82,16 +76,7 @@ export class PostgresPlatformSessions implements PlatformSessions {
       } else if (use.outcome !== "refused") {
         await transaction.delete(table).where(isSession);
       }
-      const { user } = found;
-      return {
-        use,
-        user: {
-          id: PlatformUserId.from(user.id),
-          name: PlatformUserName.from(user.name),
-          status: user.status,
-          role: user.role,
-        },
-      };
+      return { use, user: toPlatformUser(found.user) };
     });
   }
 

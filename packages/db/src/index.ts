@@ -6,6 +6,7 @@ export {
   type OrganisationTransaction,
 } from "./run-for-organisation.js";
 export {
+  platformOneTimeLinks,
   platformSessions,
   platformSignInAttempts,
   platformUsers,

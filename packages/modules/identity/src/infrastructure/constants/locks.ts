@@ -1,1 +1,3 @@
 export const FIRST_ADMIN_LOCK_KEY = 7_162_535;
+
+export const USER_CHANGE_LOCK_KEY = 7_162_536;

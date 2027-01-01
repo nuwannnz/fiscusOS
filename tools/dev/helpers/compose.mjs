@@ -15,6 +15,7 @@ export async function testEnvironment(project) {
     API_PORT: await findFreePort(),
     WEB_PORT: await findFreePort(),
     POSTGRES_PORT: await findFreePort(),
+    MAIL_PORT: await findFreePort(),
   };
 }
 

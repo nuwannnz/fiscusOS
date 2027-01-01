@@ -1,0 +1,352 @@
+{
+  "id": "1d05b371-8244-4764-846b-4306bb50b984",
+  "prevId": "bbcca08f-fcb4-4e80-9f9d-b407c4de0986",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.platform_one_time_links": {
+      "name": "platform_one_time_links",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "purpose": {
+          "name": "purpose",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret_hash": {
+          "name": "secret_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "platform_one_time_links_secret_hash_key": {
+          "name": "platform_one_time_links_secret_hash_key",
+          "columns": [
+            {
+              "expression": "secret_hash",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "platform_one_time_links_user_id_platform_users_id_fk": {
+          "name": "platform_one_time_links_user_id_platform_users_id_fk",
+          "tableFrom": "platform_one_time_links",
+          "tableTo": "platform_users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "platform_one_time_links_user_id_purpose_pk": {
+          "name": "platform_one_time_links_user_id_purpose_pk",
+          "columns": [
+            "user_id",
+            "purpose"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_one_time_links_purpose_check": {
+          "name": "platform_one_time_links_purpose_check",
+          "value": "\"platform_one_time_links\".\"purpose\" IN ('invitation', 'email-verification', 'password-reset')"
+        },
+        "platform_one_time_links_secret_hash_check": {
+          "name": "platform_one_time_links_secret_hash_check",
+          "value": "\"platform_one_time_links\".\"secret_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_sessions": {
+      "name": "platform_sessions",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "secret_hash": {
+          "name": "secret_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "secret_started_at": {
+          "name": "secret_started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "next_secret_hash": {
+          "name": "next_secret_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "next_secret_salt": {
+          "name": "next_secret_salt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "old_secret_hashes": {
+          "name": "old_secret_hashes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "platform_sessions_user_id_platform_users_id_fk": {
+          "name": "platform_sessions_user_id_platform_users_id_fk",
+          "tableFrom": "platform_sessions",
+          "tableTo": "platform_users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_sessions_secret_hash_check": {
+          "name": "platform_sessions_secret_hash_check",
+          "value": "\"platform_sessions\".\"secret_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "platform_sessions_next_secret_hash_check": {
+          "name": "platform_sessions_next_secret_hash_check",
+          "value": "\"platform_sessions\".\"next_secret_hash\" ~ '^[0-9a-f]{64}$'"
+        },
+        "platform_sessions_old_secret_hashes_check": {
+          "name": "platform_sessions_old_secret_hashes_check",
+          "value": "array_to_string(\"platform_sessions\".\"old_secret_hashes\", ',', '') ~ '^([0-9a-f]{64}(,[0-9a-f]{64})*)?$'"
+        },
+        "platform_sessions_next_secret_check": {
+          "name": "platform_sessions_next_secret_check",
+          "value": "(\"platform_sessions\".\"next_secret_hash\" IS NULL) = (\"platform_sessions\".\"next_secret_salt\" IS NULL)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_sign_in_attempts": {
+      "name": "platform_sign_in_attempts",
+      "schema": "",
+      "columns": {
+        "subject_hash": {
+          "name": "subject_hash",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "attempts": {
+          "name": "attempts",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "next_attempt_at": {
+          "name": "next_attempt_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "forget_at": {
+          "name": "forget_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "platform_sign_in_attempts_forget_at_index": {
+          "name": "platform_sign_in_attempts_forget_at_index",
+          "columns": [
+            {
+              "expression": "forget_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_sign_in_attempts_subject_hash_check": {
+          "name": "platform_sign_in_attempts_subject_hash_check",
+          "value": "\"platform_sign_in_attempts\".\"subject_hash\" ~ '^[0-9a-f]{64}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.platform_users": {
+      "name": "platform_users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "platform_users_email_key": {
+          "name": "platform_users_email_key",
+          "columns": [
+            {
+              "expression": "lower(\"email\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "platform_users_status_check": {
+          "name": "platform_users_status_check",
+          "value": "\"platform_users\".\"status\" IN ('invited', 'active', 'deactivated')"
+        },
+        "platform_users_role_check": {
+          "name": "platform_users_role_check",
+          "value": "\"platform_users\".\"role\" IN ('platform-admin', 'platform-staff')"
+        },
+        "platform_users_password_hash_check": {
+          "name": "platform_users_password_hash_check",
+          "value": "\"platform_users\".\"password_hash\" LIKE '$argon2id$%'"
+        },
+        "platform_users_active_check": {
+          "name": "platform_users_active_check",
+          "value": "\"platform_users\".\"status\" <> 'active' OR \"platform_users\".\"password_hash\" IS NOT NULL"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

@@ -9,6 +9,7 @@ import {
   it,
 } from "vitest";
 import {
+  PLATFORM_LINK,
   PLATFORM_SESSION,
   PLATFORM_USER,
 } from "./test/constants/platform-rows.js";
@@ -61,6 +62,47 @@ describe("the platform tables", () => {
     await expect(
       insert("platform_users", { ...PLATFORM_USER, [column]: value }),
     ).rejects.toMatchObject({ constraint });
+  });
+
+  it("accept a user without a password only until they are active", async () => {
+    const { id, name, email, role } = PLATFORM_USER;
+    await insert("platform_users", {
+      ...{ id, name, email, role },
+      status: "invited",
+    });
+
+    await expect(
+      client.query("UPDATE platform_users SET status = 'active'"),
+    ).rejects.toMatchObject({ constraint: "platform_users_active_check" });
+  });
+
+  it.each([
+    ["purpose", "other", "platform_one_time_links_purpose_check"],
+    [
+      "secret_hash",
+      "a plain secret",
+      "platform_one_time_links_secret_hash_check",
+    ],
+  ])("refuse a link whose %s is '%s'", async (column, value, constraint) => {
+    await insert("platform_users", PLATFORM_USER);
+
+    await expect(
+      insert("platform_one_time_links", { ...PLATFORM_LINK, [column]: value }),
+    ).rejects.toMatchObject({ constraint });
+  });
+
+  it("refuse a second link for the same user and purpose", async () => {
+    await insert("platform_users", PLATFORM_USER);
+    await insert("platform_one_time_links", PLATFORM_LINK);
+
+    await expect(
+      insert("platform_one_time_links", {
+        ...PLATFORM_LINK,
+        secret_hash: "b".repeat(64),
+      }),
+    ).rejects.toMatchObject({
+      constraint: "platform_one_time_links_user_id_purpose_pk",
+    });
   });
 
   it("refuse the same email address in another case", async () => {
@@ -143,28 +185,32 @@ describe("the platform tables", () => {
   });
 
   it.each([
-    "UPDATE platform_users SET role = 'platform-staff'",
+    "UPDATE platform_users SET email = 'grace@example.com'",
+    "UPDATE platform_users SET created_at = now()",
     "DELETE FROM platform_users",
     "TRUNCATE platform_users CASCADE",
     "UPDATE platform_sessions SET created_at = now()",
     "UPDATE platform_sessions SET user_id = id",
     "TRUNCATE platform_sessions",
     "TRUNCATE platform_sign_in_attempts",
+    "TRUNCATE platform_one_time_links",
   ])("refuse the platform role: %s", async (sql) => {
     await expect(client.query(sql)).rejects.toThrow("permission denied");
   });
 
-  it.each(["platform_users", "platform_sessions", "platform_sign_in_attempts"])(
-    "do not let the application role read or add to %s",
-    async (table) => {
-      for (const sql of [
-        `SELECT * FROM ${table}`,
-        `INSERT INTO ${table} DEFAULT VALUES`,
-      ]) {
-        await expect(
-          queryDatabase(database.applicationUrl, sql),
-        ).rejects.toThrow("permission denied");
-      }
-    },
-  );
+  it.each([
+    "platform_users",
+    "platform_sessions",
+    "platform_sign_in_attempts",
+    "platform_one_time_links",
+  ])("do not let the application role read or add to %s", async (table) => {
+    for (const sql of [
+      `SELECT * FROM ${table}`,
+      `INSERT INTO ${table} DEFAULT VALUES`,
+    ]) {
+      await expect(queryDatabase(database.applicationUrl, sql)).rejects.toThrow(
+        "permission denied",
+      );
+    }
+  });
 });

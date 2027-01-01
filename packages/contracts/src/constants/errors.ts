@@ -12,6 +12,10 @@ export const ERRORS = {
     message:
       "The email address or password is wrong. Check them and try again.",
   },
+  wrong_password: {
+    status: 403,
+    message: "Your password is wrong. Check it and try again.",
+  },
   forbidden: {
     status: 403,
     message: "You do not have access to this.",
@@ -25,13 +29,33 @@ export const ERRORS = {
     status: 404,
     message: "Nothing was found at this address.",
   },
+  email_in_use: {
+    status: 409,
+    message:
+      "Someone with this email address already exists. Use another address.",
+  },
+  last_admin: {
+    status: 409,
+    message:
+      "This is the only active platform admin. Make someone else an admin first.",
+  },
+  user_changed: {
+    status: 409,
+    message:
+      "This is not possible for the user as they are now. Reload the page to see what changed.",
+  },
+  link_not_valid: {
+    status: 410,
+    message:
+      "This link has expired, was already used or was replaced by a newer one. Ask for a new one.",
+  },
   request_too_large: {
     status: 413,
     message: "The request is too large. Send less data.",
   },
   too_many_attempts: {
     status: 429,
-    message: "Too many attempts to sign in. Wait a minute, then try again.",
+    message: "Too many attempts. Wait a minute, then try again.",
   },
   internal_error: {
     status: 500,

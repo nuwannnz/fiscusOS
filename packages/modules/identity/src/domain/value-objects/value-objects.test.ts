@@ -1,6 +1,7 @@
 import { inspect } from "node:util";
 import { describe, expect, it } from "vitest";
 import { EmailAddress } from "./email-address.js";
+import { OneTimeSecret } from "./one-time-secret.js";
 import { NewPassword, Password } from "./password.js";
 import { PasswordHash } from "./password-hash.js";
 import { PlatformUserId } from "./platform-user-id.js";
@@ -47,6 +48,7 @@ describe("secret values", () => {
     ["Password", Password.from("a secret value")],
     ["NewPassword", NewPassword.from("a long secret value")],
     ["PasswordHash", PasswordHash.from("$argon2id$a secret value")],
+    ["OneTimeSecret", OneTimeSecret.generate()],
     ["SessionSecret", secret],
     ["SessionSecretHash", SessionSecretHash.of(secret)],
     ["SessionToken", SessionToken.of(SessionId.generate(), secret)],

@@ -42,7 +42,7 @@ describe("platform identity in Postgres", () => {
   beforeEach(async () => {
     await queryDatabase(
       database.adminUrl,
-      "TRUNCATE platform_users, platform_sessions",
+      "TRUNCATE platform_users, platform_sessions, platform_one_time_links",
     );
   });
 

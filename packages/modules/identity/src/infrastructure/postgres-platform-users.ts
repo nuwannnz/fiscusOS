@@ -10,6 +10,7 @@ import type { EmailAddress } from "../domain/value-objects/email-address.js";
 import { PasswordHash } from "../domain/value-objects/password-hash.js";
 import { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
 import { FIRST_ADMIN_LOCK_KEY } from "./constants/locks.js";
+import { toPlatformUserRow } from "./helpers/platform-user-row.js";
 
 export class PostgresPlatformUsers implements PlatformUsers {
   private readonly database;
@@ -19,7 +20,7 @@ export class PostgresPlatformUsers implements PlatformUsers {
   }
 
   addFirstAdmin(
-    { id, name, email, status, role }: PlatformUser,
+    admin: PlatformUser,
     passwordHash: PasswordHash,
   ): Promise<boolean> {
     return this.database.transaction(async (transaction) => {
@@ -34,11 +35,7 @@ export class PostgresPlatformUsers implements PlatformUsers {
         .limit(1);
       if (admins.length > 0) return false;
       await transaction.insert(platformUsers).values({
-        id: id.toString(),
-        name: name.toString(),
-        email: email.toString(),
-        status,
-        role,
+        ...toPlatformUserRow(admin),
         passwordHash: passwordHash.reveal(),
       });
       return true;
@@ -56,12 +53,11 @@ export class PostgresPlatformUsers implements PlatformUsers {
       })
       .from(platformUsers)
       .where(sql`lower(${platformUsers.email}) = lower(${email.toString()})`);
-    return (
-      user && {
-        userId: PlatformUserId.from(user.id),
-        status: user.status,
-        passwordHash: PasswordHash.from(user.passwordHash),
-      }
-    );
+    if (!user?.passwordHash) return undefined;
+    return {
+      userId: PlatformUserId.from(user.id),
+      status: user.status,
+      passwordHash: PasswordHash.from(user.passwordHash),
+    };
   }
 }

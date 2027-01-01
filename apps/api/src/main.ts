@@ -1,16 +1,14 @@
 import "reflect-metadata";
 import { connectAsApplication, connectAsPlatform } from "@fiscus-os/db";
 import {
-  EndPlatformSession,
-  FindPlatformSession,
-  SignInPlatformUser,
-} from "@fiscus-os/identity";
-import { PlatformAccess } from "@fiscus-os/identity/http";
-import {
   Argon2PasswordHasher,
+  PostgresManagedPlatformUsers,
+  PostgresPlatformInvitations,
   PostgresPlatformSessions,
   PostgresPlatformUsers,
   PostgresSignInAttempts,
+  SmtpMailer,
+  SmtpPlatformEmails,
 } from "@fiscus-os/identity/infrastructure";
 import { logger } from "@fiscus-os/logger";
 import { PostgresDatabaseCheck } from "@fiscus-os/system/infrastructure";
@@ -18,6 +16,7 @@ import { createAppModule } from "./app.module.js";
 import { configurationSchema } from "./configuration/configuration-schema.js";
 import { readConfiguration } from "./configuration/helpers/read-configuration.js";
 import { createApp } from "./create-app.js";
+import { createIdentity } from "./create-identity.js";
 
 try {
   const {
@@ -25,21 +24,30 @@ try {
     DATABASE_APPLICATION_URL,
     DATABASE_PLATFORM_URL,
     TRUSTED_PROXIES,
+    SMTP_URL,
+    SMTP_TLS,
+    EMAIL_FROM,
+    WEB_URL,
   } = readConfiguration(configurationSchema, process.env);
   const pool = await connectAsApplication(DATABASE_APPLICATION_URL);
   const platformPool = await connectAsPlatform(DATABASE_PLATFORM_URL);
-  const sessions = new PostgresPlatformSessions(platformPool);
+  const mailer = new SmtpMailer({
+    server: SMTP_URL,
+    sender: EMAIL_FROM,
+    isEncryptionRequired: SMTP_TLS === "required",
+  });
   const app = await createApp(
     createAppModule({
       databaseCheck: new PostgresDatabaseCheck(pool),
-      signInPlatformUser: new SignInPlatformUser(
-        new PostgresPlatformUsers(platformPool),
-        sessions,
-        new Argon2PasswordHasher(),
-        new PostgresSignInAttempts(platformPool),
-      ),
-      platformAccess: new PlatformAccess(new FindPlatformSession(sessions)),
-      endPlatformSession: new EndPlatformSession(sessions),
+      identity: createIdentity({
+        users: new PostgresPlatformUsers(platformPool),
+        managedUsers: new PostgresManagedPlatformUsers(platformPool),
+        invitations: new PostgresPlatformInvitations(platformPool),
+        sessions: new PostgresPlatformSessions(platformPool),
+        attempts: new PostgresSignInAttempts(platformPool),
+        hasher: new Argon2PasswordHasher(),
+        emails: new SmtpPlatformEmails(mailer, WEB_URL),
+      }),
     }),
   );
   // Without these, everyone behind a proxy would share one network address.

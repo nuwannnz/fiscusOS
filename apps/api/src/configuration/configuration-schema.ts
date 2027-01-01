@@ -1,7 +1,14 @@
 import { applicationUrl, platformUrl } from "@fiscus-os/db";
 import { z } from "zod";
+import {
+  EMAIL_FROM_EXPECTATION,
+  SMTP_TLS_EXPECTATION,
+  SMTP_URL_EXPECTATION,
+  WEB_URL_EXPECTATION,
+} from "./constants/email.js";
 import { MAX_PORT, PORT_EXPECTATION } from "./constants/port.js";
 import { TRUSTED_PROXIES_EXPECTATION } from "./constants/trusted-proxies.js";
+import { parseUrl } from "./helpers/parse-url.js";
 
 export const configurationSchema = z.object({
   DATABASE_APPLICATION_URL: applicationUrl,
@@ -27,4 +34,20 @@ export const configurationSchema = z.object({
         }),
       ),
     ),
+  SMTP_URL: z
+    .string({ error: SMTP_URL_EXPECTATION })
+    .transform((text) => parseUrl(text, ["smtp:", "smtps:"]))
+    .pipe(z.instanceof(URL, { error: SMTP_URL_EXPECTATION })),
+  // Invitations hold secrets, so sending them unencrypted has to be chosen.
+  SMTP_TLS: z
+    .enum(["required", "off"], { error: SMTP_TLS_EXPECTATION })
+    .default("required"),
+  EMAIL_FROM: z.email({ error: EMAIL_FROM_EXPECTATION }),
+  WEB_URL: z
+    .string({ error: WEB_URL_EXPECTATION })
+    .transform((text) => {
+      const url = parseUrl(text, ["http:", "https:"]);
+      return url?.href === `${url?.origin}/` ? url : undefined;
+    })
+    .pipe(z.instanceof(URL, { error: WEB_URL_EXPECTATION })),
 });

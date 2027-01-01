@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Session } from "../domain/session.js";
+import { EmailAddress } from "../domain/value-objects/email-address.js";
 import { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
 import { PlatformUserName } from "../domain/value-objects/platform-user-name.js";
 import { RotationSalt } from "../domain/value-objects/rotation-salt.js";
@@ -19,6 +20,7 @@ const LONG_AGO = new Date("2027-01-01T07:00:00Z");
 const USER: SessionUser = {
   id: PlatformUserId.generate(),
   name: PlatformUserName.from("Ada"),
+  email: EmailAddress.from("ada@example.com"),
   status: "active",
   role: "platform-staff",
 };

@@ -29,7 +29,7 @@ describe("platform identity", () => {
   beforeEach(async () => {
     await queryDatabase(
       database.adminUrl,
-      "TRUNCATE platform_users, platform_sessions, platform_sign_in_attempts",
+      "TRUNCATE platform_users, platform_sessions, platform_one_time_links, platform_sign_in_attempts",
     );
   });
 
