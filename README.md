@@ -30,7 +30,7 @@ On Linux, if the browser reports missing system libraries, add `--with-deps` to 
 pnpm dev
 ```
 
-This starts Postgres, the API and the web app with live reload. It sets up and migrates the database before the API starts. Open the web app at <http://localhost:5173> and the API health check at <http://localhost:3000/health>.
+This starts Postgres, a mail catcher, the API and the web app with live reload. It sets up and migrates the database before the API starts. Open the web app at <http://localhost:5173> and the API health check at <http://localhost:3000/health>. Emails are never delivered: read them at <http://localhost:8025>.
 
 Ctrl+C stops live reload but not the containers. `pnpm dev:down` stops them and keeps the data.
 
@@ -73,6 +73,19 @@ pnpm platform:create-admin --name "Ada Lovelace" --email ada@example.com
 It asks for a password of at least 15 characters, without showing it. A script can send the password as the first line of standard input instead. Never put it in the command, where the shell's history would keep it. The command refuses if a platform admin already exists.
 
 The admin signs in at `/platform/sign-in` in the web app.
+
+Once signed in, the admin invites other platform users from the Users page. Each gets an email with a link, which works once, for 72 hours.
+
+## Email
+
+The API sends emails through any SMTP server. `pnpm dev` sets these for you. Elsewhere, set:
+
+| Setting | Value |
+|---|---|
+| `SMTP_URL` | The mail server, such as `smtps://user:password@mail.example.com`. Encode special characters in the password, such as `%40` for `@`. |
+| `EMAIL_FROM` | The address that emails come from, such as `no-reply@example.com` |
+| `WEB_URL` | The address of the web app, without a path, such as `https://books.example.com`. Links in emails start with it. |
+| `SMTP_TLS` | Leave it out to refuse an unencrypted connection. `off` allows one, only for a mail server on the same machine or private network. |
 
 ## Behind a proxy
 
@@ -118,11 +131,12 @@ Maintainers only. Neither command pushes:
 - **Migrating failed:** `pnpm dev` stops before the API starts. Read `docker compose logs migrate`.
 - **A migration is refused:** the message names it. Restore an applied file that was changed or removed. Generate an out-of-order one again on the latest `develop`. This also happens after switching to a branch that lacks a migration your local database already has: switch back.
 - **The upgrade check cannot find the previous release:** the clone does not have the full history. Run `git fetch --unshallow --tags`.
-- **The API does not start:** it needs its database, and refuses `fiscus_application` or `fiscus_platform` if that role has more privileges than it should. Read `docker compose logs api`.
-- **Port in use:** the app needs ports 3000, 5173 and 5432. Choose others like this, which also works with `pnpm e2e`:
+- **An email was not sent:** look for `Email was not sent` in `docker compose logs api`, which has the reason as a code.
+- **The API does not start:** it names each missing or wrong setting. It also needs its database, and refuses `fiscus_application` or `fiscus_platform` if that role has more privileges than it should. Read `docker compose logs api`.
+- **Port in use:** the app needs ports 3000, 5173, 5432 and 8025. Choose others like this, which also works with `pnpm e2e`:
 
   ```bash
-  API_PORT=3001 WEB_PORT=5174 POSTGRES_PORT=5433 pnpm dev
+  API_PORT=3001 WEB_PORT=5174 POSTGRES_PORT=5433 MAIL_PORT=8026 pnpm dev
   ```
 
 ## Read more

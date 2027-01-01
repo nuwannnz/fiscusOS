@@ -1,8 +1,17 @@
 import { Button, Menu, TopBar } from "@fiscus-os/ui";
-import { useFetcher } from "react-router";
-import { PLATFORM_SIGN_OUT } from "../pages/platform/constants/platform.js";
+import { useFetcher, useRouteLoaderData } from "react-router";
+import {
+  PLATFORM_ROUTE_ID,
+  PLATFORM_SIGN_OUT,
+  PLATFORM_USERS,
+} from "../pages/platform/constants/platform.js";
+import type { loadPlatformUser } from "../pages/platform/load-platform-user.js";
 import type { signOut } from "../pages/platform/platform-actions.js";
-import { PLATFORM_NAME, PLATFORM_TABS } from "./constants/shell.js";
+import {
+  PLATFORM_ADMIN_TABS,
+  PLATFORM_NAME,
+  PLATFORM_TABS,
+} from "./constants/shell.js";
 import { FailureNotice } from "./failure-notice.js";
 
 export interface PlatformBarProps {
@@ -12,12 +21,18 @@ export interface PlatformBarProps {
 /** The header of every page for a signed-in platform user. */
 export const PlatformBar = ({ current }: PlatformBarProps) => {
   const { submit, state, data: failure } = useFetcher<typeof signOut>();
+  const user = useRouteLoaderData<typeof loadPlatformUser>(PLATFORM_ROUTE_ID);
+  const isAdmin = user?.role === "platform-admin";
   const isPending = state !== "idle";
   const leave = () =>
     void submit(null, { method: "post", action: PLATFORM_SIGN_OUT });
   return (
     <>
-      <TopBar title={PLATFORM_NAME} tabs={PLATFORM_TABS} current={current}>
+      <TopBar
+        title={PLATFORM_NAME}
+        tabs={isAdmin ? PLATFORM_ADMIN_TABS : PLATFORM_TABS}
+        current={current.startsWith(PLATFORM_USERS) ? PLATFORM_USERS : current}
+      >
         <Menu
           trigger={<Button isPending={isPending}>Account</Button>}
           items={[{ id: "sign-out", label: "Sign out", onSelect: leave }]}

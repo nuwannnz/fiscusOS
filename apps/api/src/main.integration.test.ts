@@ -10,6 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { MAIL_SETTINGS } from "./test/constants/mail.js";
 import { UUID } from "./test/constants/request.js";
 import {
   CRASH_WINDOW_MS,
@@ -71,6 +72,11 @@ describe("API process with its database", () => {
       "/v1/status",
       "/v1/platform/sessions",
       "/v1/platform/sessions/current",
+      "/v1/platform/users",
+      "/v1/platform/users/{id}/invitation",
+      "/v1/platform/users/{id}/role",
+      "/v1/platform/users/{id}/deactivation",
+      "/v1/platform/invitations/accept",
     ]);
   });
 
@@ -121,6 +127,7 @@ describe("API process with its database", () => {
       PORT: String(port),
       DATABASE_APPLICATION_URL: database.applicationUrl,
       DATABASE_PLATFORM_URL: database.platformUrl,
+      ...MAIL_SETTINGS,
     });
 
     expect(await closed).toEqual({ code: 1, signal: null });

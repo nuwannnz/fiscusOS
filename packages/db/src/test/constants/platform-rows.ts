@@ -14,3 +14,10 @@ export const PLATFORM_SESSION = {
   user_id: USER_ID,
   secret_hash: "a".repeat(64),
 };
+
+export const PLATFORM_LINK = {
+  user_id: USER_ID,
+  purpose: "invitation",
+  secret_hash: "a".repeat(64),
+  expires_at: "tomorrow",
+};

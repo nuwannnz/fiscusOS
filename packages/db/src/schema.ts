@@ -4,6 +4,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -16,9 +17,10 @@ export const platformUsers = pgTable(
     id: uuid().primaryKey(),
     name: text().notNull(),
     email: text().notNull(),
-    status: text({ enum: ["active", "deactivated"] }).notNull(),
+    status: text({ enum: ["invited", "active", "deactivated"] }).notNull(),
     role: text({ enum: ["platform-admin", "platform-staff"] }).notNull(),
-    passwordHash: text("password_hash").notNull(),
+    /** Missing until an invited user sets a password. */
+    passwordHash: text("password_hash"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -27,7 +29,7 @@ export const platformUsers = pgTable(
     uniqueIndex("platform_users_email_key").on(sql`lower(${email})`),
     check(
       "platform_users_status_check",
-      sql`${status} IN ('active', 'deactivated')`,
+      sql`${status} IN ('invited', 'active', 'deactivated')`,
     ),
     check(
       "platform_users_role_check",
@@ -37,6 +39,38 @@ export const platformUsers = pgTable(
     check(
       "platform_users_password_hash_check",
       sql`${passwordHash} LIKE '$argon2id$%'`,
+    ),
+    check(
+      "platform_users_active_check",
+      sql`${status} <> 'active' OR ${passwordHash} IS NOT NULL`,
+    ),
+  ],
+);
+
+/** At most one link per user and purpose, so that a newer one replaces it. */
+export const platformOneTimeLinks = pgTable(
+  "platform_one_time_links",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => platformUsers.id),
+    purpose: text({
+      enum: ["invitation", "email-verification", "password-reset"],
+    }).notNull(),
+    secretHash: text("secret_hash").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  ({ userId, purpose, secretHash }) => [
+    primaryKey({ columns: [userId, purpose] }),
+    uniqueIndex("platform_one_time_links_secret_hash_key").on(secretHash),
+    check(
+      "platform_one_time_links_purpose_check",
+      sql`${purpose} IN ('invitation', 'email-verification', 'password-reset')`,
+    ),
+    // A plain secret can never be stored by mistake.
+    check(
+      "platform_one_time_links_secret_hash_check",
+      sql`${secretHash} ~ '^[0-9a-f]{64}$'`,
     ),
   ],
 );

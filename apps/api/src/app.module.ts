@@ -1,12 +1,22 @@
-import { EndPlatformSession, SignInPlatformUser } from "@fiscus-os/identity";
+import {
+  AcceptPlatformInvitation,
+  CheckPlatformPassword,
+  EndPlatformSession,
+  InvitePlatformUser,
+  ManagePlatformUsers,
+  SignInPlatformUser,
+} from "@fiscus-os/identity";
 import {
   PlatformAccess,
+  PlatformInvitationController,
   PlatformSessionController,
   PlatformSignInController,
+  PlatformUsersController,
 } from "@fiscus-os/identity/http";
 import { type DatabaseCheck, ReadSystemStatus } from "@fiscus-os/system";
 import { SystemController } from "@fiscus-os/system/http";
 import { type DynamicModule, Module } from "@nestjs/common";
+import type { createIdentity } from "./create-identity.js";
 import { HealthController } from "./health/health.controller.js";
 
 @Module({})
@@ -14,14 +24,10 @@ class AppModule {}
 
 export const createAppModule = ({
   databaseCheck,
-  signInPlatformUser,
-  platformAccess,
-  endPlatformSession,
+  identity,
 }: {
   databaseCheck: DatabaseCheck;
-  signInPlatformUser: SignInPlatformUser;
-  platformAccess: PlatformAccess;
-  endPlatformSession: EndPlatformSession;
+  identity: ReturnType<typeof createIdentity>;
 }): DynamicModule => ({
   module: AppModule,
   controllers: [
@@ -29,14 +35,26 @@ export const createAppModule = ({
     SystemController,
     PlatformSignInController,
     PlatformSessionController,
+    PlatformUsersController,
+    PlatformInvitationController,
   ],
   providers: [
     {
       provide: ReadSystemStatus,
       useValue: new ReadSystemStatus(databaseCheck),
     },
-    { provide: SignInPlatformUser, useValue: signInPlatformUser },
-    { provide: PlatformAccess, useValue: platformAccess },
-    { provide: EndPlatformSession, useValue: endPlatformSession },
+    { provide: SignInPlatformUser, useValue: identity.signInPlatformUser },
+    { provide: PlatformAccess, useValue: identity.platformAccess },
+    { provide: EndPlatformSession, useValue: identity.endPlatformSession },
+    {
+      provide: CheckPlatformPassword,
+      useValue: identity.checkPlatformPassword,
+    },
+    { provide: ManagePlatformUsers, useValue: identity.managePlatformUsers },
+    { provide: InvitePlatformUser, useValue: identity.invitePlatformUser },
+    {
+      provide: AcceptPlatformInvitation,
+      useValue: identity.acceptPlatformInvitation,
+    },
   ],
 });

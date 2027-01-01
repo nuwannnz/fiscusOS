@@ -18,6 +18,7 @@ export interface PlatformUsers {
     admin: PlatformUser,
     passwordHash: PasswordHash,
   ): Promise<boolean>;
+  /** Finds nothing for an invited user, who has no password yet. */
   findCredentials(
     email: EmailAddress,
   ): Promise<PlatformCredentials | undefined>;

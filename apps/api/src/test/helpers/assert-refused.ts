@@ -1,5 +1,6 @@
 import { expect } from "vitest";
 import { UNUSED_PLATFORM_URL } from "../constants/database.js";
+import { MAIL_SETTINGS } from "../constants/mail.js";
 import { findFreePort } from "./find-free-port.js";
 import { startApi } from "./start-api.js";
 
@@ -12,6 +13,7 @@ export const assertRefused = async (
     PORT: String(await findFreePort()),
     DATABASE_APPLICATION_URL: applicationUrl,
     DATABASE_PLATFORM_URL: platformUrl,
+    ...MAIL_SETTINGS,
   });
 
   expect(await closed).toEqual({ code: 1, signal: null });

@@ -10,7 +10,7 @@ export interface NewPlatformSession {
   readonly secretHash: SessionSecretHash;
 }
 
-export type SessionUser = Pick<PlatformUser, "id" | "name" | "status" | "role">;
+export type SessionUser = PlatformUser;
 
 export interface UsedPlatformSession {
   /** The user as they are now. */

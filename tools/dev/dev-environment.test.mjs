@@ -89,7 +89,7 @@ test("reports when all services are healthy", async () => {
   const services = lines.split("\n").map((line) => JSON.parse(line));
   assert.deepEqual(
     services.map(({ Service, Health }) => `${Service} ${Health}`).sort(),
-    ["api healthy", "postgres healthy", "web healthy"],
+    ["api healthy", "mail healthy", "postgres healthy", "web healthy"],
   );
 });
 
@@ -167,13 +167,14 @@ test("opens every port only to the local machine", async () => {
   );
   assert.deepEqual(
     ports.map((port) => port.host_ip),
-    ["127.0.0.1", "127.0.0.1", "127.0.0.1"],
+    ["127.0.0.1", "127.0.0.1", "127.0.0.1", "127.0.0.1"],
   );
 });
 
 test("uses exact image versions", async () => {
   const { services } = await readConfig();
   assert.match(services.postgres.image, /^postgres:19\.\d+(-[a-z]+)?$/);
+  assert.match(services.mail.image, /^axllent\/mailpit:v\d+\.\d+\.\d+$/);
   const dockerfile = await readFile(new URL("Dockerfile.dev", ROOT), "utf8");
   assert.match(dockerfile, /^FROM node:\d+\.\d+\.\d+-[a-z-]+$/m);
 });

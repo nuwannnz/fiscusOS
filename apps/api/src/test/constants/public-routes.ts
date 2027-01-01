@@ -22,4 +22,9 @@ export const PUBLIC_ROUTES: readonly PublicRoute[] = [
     reason:
       "Platform users sign in here, so they cannot be signed in yet. Every refusal looks the same.",
   },
+  {
+    route: "POST /v1/platform/invitations/accept",
+    reason:
+      "An invited user sets their first password here, so they cannot sign in yet. It needs the secret from their email.",
+  },
 ];

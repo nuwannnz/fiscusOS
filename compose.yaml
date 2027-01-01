@@ -25,6 +25,15 @@ services:
       # TCP, so that the temporary initialisation server is not healthy.
       test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
 
+  # Catches every email, and sends none on. Read them at MAIL_PORT.
+  mail:
+    image: axllent/mailpit:v1.35.1
+    ports:
+      - "127.0.0.1:${MAIL_PORT:-8025}:8025"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "/mailpit", "readyz"]
+
   migrate:
     <<: *app
     working_dir: /workspace/packages/db
@@ -50,6 +59,10 @@ services:
       # Fixed, local-only values, as above.
       DATABASE_APPLICATION_URL: postgres://fiscus_application:local-only@postgres:5432/fiscus_os
       DATABASE_PLATFORM_URL: postgres://fiscus_platform:local-only@postgres:5432/fiscus_os
+      SMTP_URL: smtp://mail:1025
+      SMTP_TLS: "off"
+      EMAIL_FROM: no-reply@example.com
+      WEB_URL: http://localhost:${WEB_PORT:-5173}
     ports:
       - "127.0.0.1:${API_PORT:-3000}:3000"
     depends_on:

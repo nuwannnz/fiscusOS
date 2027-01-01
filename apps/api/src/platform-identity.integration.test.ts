@@ -13,6 +13,7 @@ import { ADMIN, ADMIN_CREDENTIALS } from "./test/constants/platform-admin.js";
 import { assertError } from "./test/helpers/assert-error.js";
 import { createAdmin } from "./test/helpers/create-admin.js";
 import { parseEntries, waitForEntries } from "./test/helpers/read-entries.js";
+import { lengthenWaits } from "./test/helpers/lengthen-waits.js";
 import { startHealthyApi } from "./test/helpers/start-healthy-api.js";
 
 describe("platform identity", () => {
@@ -29,7 +30,7 @@ describe("platform identity", () => {
   beforeEach(async () => {
     await queryDatabase(
       database.adminUrl,
-      "TRUNCATE platform_users, platform_sessions, platform_sign_in_attempts",
+      "TRUNCATE platform_users, platform_sessions, platform_one_time_links, platform_sign_in_attempts",
     );
   });
 
@@ -209,6 +210,7 @@ describe("platform identity", () => {
         for (let count = 0; count < 5; count += 1) {
           await assertError(await attempt(), "sign_in_failed");
         }
+        await lengthenWaits(database.adminUrl);
         await assertError(await attempt(), "too_many_attempts");
       }
       const response = await signIn(url, ADMIN_CREDENTIALS);

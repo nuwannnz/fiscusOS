@@ -27,13 +27,13 @@ test("stops only the services it started", () => {
   startCompose(compose)();
 
   expect(calls).toEqual([
-    "up --build --wait --no-deps migrate api web",
-    "down migrate api web",
+    "up --build --wait --no-deps mail migrate api web",
+    "down mail migrate api web",
   ]);
 });
 
 test("does not rerun migrations when only the web app is missing", () => {
-  const { calls, compose } = fakeCompose(["postgres", "api"]);
+  const { calls, compose } = fakeCompose(["postgres", "mail", "api"]);
 
   startCompose(compose)();
 

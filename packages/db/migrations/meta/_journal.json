@@ -43,6 +43,13 @@
       "when": 1798790228383,
       "tag": "0005_add_session_safety",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798795539005,
+      "tag": "0006_add_platform_user_management",
+      "breakpoints": true
     }
   ]
 }

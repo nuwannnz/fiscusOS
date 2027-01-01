@@ -1,28 +1,13 @@
-import {
-  EndPlatformSession,
-  FindPlatformSession,
-  type PlatformSessions,
-  SignInPlatformUser,
-} from "@fiscus-os/identity";
-import { PlatformAccess } from "@fiscus-os/identity/http";
+import type { PlatformSessions } from "@fiscus-os/identity";
 import type { DatabaseCheck } from "@fiscus-os/system";
 import { createAppModule } from "../../app.module.js";
+import { createIdentity } from "../../create-identity.js";
 
 const NO_SESSIONS: PlatformSessions = {
   add: async () => {},
   use: async () => undefined,
   end: async () => {},
 };
-
-const signInPlatformUser = new SignInPlatformUser(
-  { findCredentials: async () => undefined, addFirstAdmin: async () => false },
-  NO_SESSIONS,
-  {
-    hash: () => Promise.reject(new Error("Nobody can be added")),
-    verify: async () => false,
-  },
-  { start: async () => true, succeed: async () => {} },
-);
 
 /** The real API's module. By default its database answers and nobody can sign in. */
 export const createTestAppModule = (
@@ -31,7 +16,24 @@ export const createTestAppModule = (
 ) =>
   createAppModule({
     databaseCheck,
-    signInPlatformUser,
-    platformAccess: new PlatformAccess(new FindPlatformSession(sessions)),
-    endPlatformSession: new EndPlatformSession(sessions),
+    identity: createIdentity({
+      sessions,
+      users: {
+        findCredentials: async () => undefined,
+        addFirstAdmin: async () => false,
+      },
+      managedUsers: { list: async () => [], change: async () => "unknown" },
+      invitations: {
+        add: async () => false,
+        renew: async () => "unknown",
+        isOpen: async () => false,
+        accept: async () => undefined,
+      },
+      attempts: { start: async () => true, succeed: async () => {} },
+      hasher: {
+        hash: () => Promise.reject(new Error("Nobody can be added")),
+        verify: async () => false,
+      },
+      emails: { sendInvitation: async () => false },
+    }),
   });

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { PasswordHash } from "../domain/value-objects/password-hash.js";
 import { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
+import { CheckPlatformPassword } from "./check-platform-password.js";
 import type { NewPlatformSession } from "./platform-sessions.js";
 import type { PlatformCredentials } from "./platform-users.js";
 import {
@@ -33,14 +34,16 @@ const signIn = async (
     succeed: vi.fn(async () => {}),
   };
   const result = await new SignInPlatformUser(
-    { findCredentials: async () => credentials, addFirstAdmin: vi.fn() },
+    new CheckPlatformPassword(
+      { findCredentials: async () => credentials, addFirstAdmin: vi.fn() },
+      { ...fakeHasher, verify },
+      attempts,
+    ),
     {
       add: async (session) => void sessions.push(session),
       use: vi.fn(),
       end: vi.fn(),
     },
-    { ...fakeHasher, verify },
-    attempts,
   ).execute(EMAIL, Password.from(password), ADDRESS);
   const signedIn = typeof result === "string" ? undefined : result;
   return { result, signedIn, sessions, verify, attempts };

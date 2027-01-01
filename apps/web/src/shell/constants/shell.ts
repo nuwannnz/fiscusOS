@@ -16,3 +16,8 @@ export const TABS = [
 export const PLATFORM_TABS = [
   { id: "/platform", label: "Home", href: "/platform" },
 ] as const;
+
+export const PLATFORM_ADMIN_TABS = [
+  ...PLATFORM_TABS,
+  { id: "/platform/users", label: "Users", href: "/platform/users" },
+] as const;

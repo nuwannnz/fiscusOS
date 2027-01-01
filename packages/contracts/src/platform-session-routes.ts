@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { defineRoute } from "./define-route.js";
+import { platformRole } from "./platform-role.js";
 
 /** The caller's own session, and who it belongs to. */
 export const platformSessionRoute = defineRoute({
@@ -10,7 +11,7 @@ export const platformSessionRoute = defineRoute({
     user: z.object({
       id: z.string(),
       name: z.string(),
-      role: z.enum(["platform-admin", "platform-staff"]),
+      role: platformRole,
     }),
   }),
 });

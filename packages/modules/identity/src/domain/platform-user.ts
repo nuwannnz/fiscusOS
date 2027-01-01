@@ -4,7 +4,7 @@ import type { PlatformUserName } from "./value-objects/platform-user-name.js";
 
 export type PlatformRole = "platform-admin" | "platform-staff";
 
-export type PlatformUserStatus = "active" | "deactivated";
+export type PlatformUserStatus = "invited" | "active" | "deactivated";
 
 /** Operates the deployment, and belongs to no organisation. */
 export interface PlatformUser {
