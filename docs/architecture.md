@@ -62,6 +62,8 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | Testcontainers | 12.2.4 |
 | ESLint / typescript-eslint | 10.17.0 / 8.79.0 |
 | commitlint | 21.3.0 |
+| Nodemailer, hidden inside `identity` | 11.4.1 |
+| Mailpit, for local development and tests only | 1.35.1 |
 
 - **TypeScript stays on 6** until Nx and typescript-eslint support 7. Both are needed to enforce module boundaries.
 - **Drizzle stays on the stable 0.45 line** while 1.0 is a release candidate. Move to 1.0 once it is stable, before any real customer data.
@@ -291,7 +293,7 @@ The API cannot tell the web app from any other HTTP client, so security never de
 
 - **Server-side sessions.** The browser holds a session ID and an unguessable secret in an `HttpOnly`, `Secure`, `SameSite` cookie, limited to the exact host. The database stores only a hash of the secret. Page scripts and browser storage never hold it. Platform users have their own cookie, `__Host-fiscus_platform_session`, which is `SameSite=Strict`.
 - **Expiry.** Sessions end after 2 hours idle, or 12 hours in total, by the database's clock. Expired ones are deleted when used, or when someone next signs in. Sign-in issues a new session ID, and a password change ends the user's other sessions.
-- **Password re-entry** is required for sensitive actions: changing roles, reopening a period, exporting all data and creating API credentials.
+- **Password re-entry** is required for sensitive actions: changing roles, deactivating users, reopening a period, exporting all data and creating API credentials. The request itself carries `currentPassword`, which is checked like a sign-in and counts towards the same limits on attempts, so a stolen session cannot guess it or skip the check. In the web app, `ConfirmPasswordDialog` asks for it.
 - **Browser protections.** Every request that can change something is checked for CSRF before its access, including sign-in, and one sent by another site fails with `cross_site_request`. The check uses `Sec-Fetch-Site`, or else compares `Origin` with the address called, so a proxy must keep the `Host` header. A request with neither header is not from a browser, and is let through. The web app has a strict content security policy. CORS is not treated as access control.
 - **Leak prevention.** Traffic is HTTPS only, except on a local machine. Sensitive values are never logged; see [Logging](#logging).
 - **Visibility.** Users can see and end their active sessions. Sign-ins and ended sessions are recorded in the audit log.
@@ -338,6 +340,27 @@ Binding sessions to a device is not in the first release.
 - An IPv6 address counts as its /64 network, because one person can use all of it.
 - The network address is that of the connection. Behind a proxy, `TRUSTED_PROXIES` must list the proxy's IP addresses or ranges. Only they can name another address, in `X-Forwarded-For`. Without the setting, everyone behind the proxy shares one address.
 
+### Platform users
+
+- Platform admins have `platform-users.manage`, to list, invite, change and deactivate platform users. Platform staff do not.
+- A user is `invited` until they choose a password, then `active`, and at the end `deactivated`. There is no way back from `deactivated`, and the email address stays in use.
+- Changing a role applies to the user's next request. Deactivating also deletes their sessions and links.
+- At least one platform admin stays active. Changes to platform users run one at a time, so two admins cannot remove each other at the same moment. An invited admin does not count until they choose a password.
+
+### One-time links
+
+- A link works once and holds a random 256-bit secret, of which `platform_one_time_links` keeps only the hash. A user has at most one link for each purpose, so a newer one cancels the older.
+- Invitation and email verification links expire after 72 hours and password reset links after 1 hour, by the database's clock. Only invitations are sent so far.
+- The secret is after the `#` of the address, which browsers never send. Servers, proxies and their logs therefore do not see it. The page sends it in the body of a request.
+- A link that is unknown, used, cancelled or expired is refused with `link_not_valid`, which does not say which.
+
+### Email
+
+- Email is sent over SMTP, so any provider works. `SMTP_URL`, `EMAIL_FROM` and `WEB_URL` are required. The connection must be encrypted, unless `SMTP_TLS` is `off`, which is only for a mail server on the same machine or private network.
+- Links start with `WEB_URL`, never with the address of the request, which a caller could choose.
+- An invitation is sent after its user and link are saved, while the admin waits, so they are told at once if it was not sent, and can send a new one. It does not use the outbox, because that could only report a failure later.
+- A failure is logged as `Email was not sent`, with a code but without the address or the server's words. A mail server can accept an email and still not deliver it, which the API cannot tell.
+
 ### API credentials
 
 - Each credential belongs to one organisation and has its own limited permissions, which never exceed its creator's current permissions. This is checked on every request.
@@ -354,7 +377,7 @@ Binding sessions to a device is not in the first release.
 - Logs are structured JSON written to standard output, so any host can collect them. The API writes nothing else there: NestJS's own messages are off. If the API cannot start, it says why in plain text on standard error.
 - Messages are fixed text, with values in fields. A sensitive value inside a message cannot be found reliably.
 - **Log only what is chosen.** Each request leaves one entry with a fixed list of safe fields: request ID, method, route, status, duration in milliseconds, and the user and organisation IDs once known. A status of 500 or above is logged as an error. Bodies, headers and query strings are never logged.
-- **Log route patterns, not URLs.** `/invitations/:token` is logged, never the real path, because one-time links contain secrets. The route is left out if the request failed before one was found.
+- **Log route patterns, not URLs.** `/v1/platform/users/:id` is logged, never the real path. Never put a secret in a path, even so, because a proxy may log it. The route is left out if the request failed before one was found.
 - **Every failure leaves its cause.** A failure answered as `internal_error` also leaves one error entry, with the cleaned error. If the response was not completed, such as when the caller disconnects, the request entry has no status and is logged as information.
 - **Redaction is a second safeguard.** The logger removes sensitive fields at any depth, including passwords, cookies, tokens, email addresses, phone numbers, addresses, names and financial amounts. The name of a field decides, so a sensitive value in a field with a safe name, such as `note`, is not found. Our own code does this, not the logging library.
 - **Secret types protect themselves.** Types such as `Password` print as `[REDACTED]` however they are converted to text or JSON. The logger respects their `toJSON`.
@@ -385,7 +408,7 @@ TDD is the default: write a failing test first.
 
 ### Local
 
-Docker Compose runs Postgres, the API and the web app, with live reload. It sets up and migrates the database before the API starts. No cloud account is needed. Playwright runs against the same Compose setup.
+Docker Compose runs Postgres, the API, the web app and Mailpit, which catches every email and sends none on, with live reload. It sets up and migrates the database before the API starts. No cloud account is needed. Playwright runs against the same Compose setup.
 
 ### Hosted development
 
