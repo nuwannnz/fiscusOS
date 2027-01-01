@@ -1,0 +1,58 @@
+{
+  "name": "@fiscus-os/identity",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./http": "./dist/http/index.js",
+    "./infrastructure": "./dist/infrastructure/index.js"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --build",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts"
+  },
+  "dependencies": {
+    "@fiscus-os/contracts": "workspace:*",
+    "@fiscus-os/db": "workspace:*",
+    "@fiscus-os/logger": "workspace:*",
+    "@nestjs/common": "12.7.6",
+    "@nestjs/core": "12.7.6",
+    "drizzle-orm": "0.45.4",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/pg": "8.23.1"
+  },
+  "nx": {
+    "tags": [
+      "type:module",
+      "module:identity"
+    ],
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "^build"
+        ]
+      },
+      "typecheck": {
+        "dependsOn": [
+          "^typecheck"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "^build"
+        ]
+      },
+      "test:integration": {
+        "dependsOn": [
+          "^build"
+        ]
+      }
+    }
+  }
+}
