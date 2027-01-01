@@ -1,1 +1,61 @@
-export {};
+import { sql } from "drizzle-orm";
+import {
+  check,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+
+export const platformUsers = pgTable(
+  "platform_users",
+  {
+    id: uuid().primaryKey(),
+    name: text().notNull(),
+    email: text().notNull(),
+    status: text({ enum: ["active", "deactivated"] }).notNull(),
+    role: text({ enum: ["platform-admin", "platform-staff"] }).notNull(),
+    passwordHash: text("password_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  ({ email, status, role, passwordHash }) => [
+    uniqueIndex("platform_users_email_key").on(sql`lower(${email})`),
+    check(
+      "platform_users_status_check",
+      sql`${status} IN ('active', 'deactivated')`,
+    ),
+    check(
+      "platform_users_role_check",
+      sql`${role} IN ('platform-admin', 'platform-staff')`,
+    ),
+    // A plain password can never be stored by mistake.
+    check(
+      "platform_users_password_hash_check",
+      sql`${passwordHash} LIKE '$argon2id$%'`,
+    ),
+  ],
+);
+
+export const platformSessions = pgTable(
+  "platform_sessions",
+  {
+    id: uuid().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => platformUsers.id),
+    secretHash: text("secret_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  ({ secretHash }) => [
+    // A plain secret can never be stored by mistake.
+    check(
+      "platform_sessions_secret_hash_check",
+      sql`${secretHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);

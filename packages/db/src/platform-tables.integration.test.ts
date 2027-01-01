@@ -1,0 +1,122 @@
+import pg from "pg";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from "vitest";
+import {
+  PLATFORM_SESSION,
+  PLATFORM_USER,
+} from "./test/constants/platform-rows.js";
+import { queryDatabase } from "./test/helpers/query-database.js";
+import { startMigratedDatabase } from "./test/helpers/start-migrated-database.js";
+
+describe("the platform tables", () => {
+  let database: Awaited<ReturnType<typeof startMigratedDatabase>>;
+  let client: pg.Client;
+
+  const insert = (table: string, row: Record<string, string>) =>
+    client.query(
+      `INSERT INTO ${table} (${Object.keys(row).join(", ")})
+       VALUES (${Object.keys(row).map((_column, index) => `$${index + 1}`)})`,
+      Object.values(row),
+    );
+
+  beforeAll(async () => {
+    database = await startMigratedDatabase();
+    client = new pg.Client({ connectionString: database.platformUrl });
+    await client.connect();
+  });
+
+  afterAll(async () => {
+    await client.end();
+    await database.stop();
+  });
+
+  beforeEach(async () => {
+    await client.query("BEGIN");
+  });
+
+  afterEach(async () => {
+    await client.query("ROLLBACK");
+  });
+
+  it("accept a user and their session from the platform role", async () => {
+    await insert("platform_users", PLATFORM_USER);
+    await insert("platform_sessions", PLATFORM_SESSION);
+
+    const { rows } = await client.query("SELECT email FROM platform_users");
+    expect(rows).toEqual([{ email: PLATFORM_USER.email }]);
+  });
+
+  it.each([
+    ["status", "suspended", "platform_users_status_check"],
+    ["role", "owner", "platform_users_role_check"],
+    ["password_hash", "a plain password", "platform_users_password_hash_check"],
+  ])("refuse a user whose %s is '%s'", async (column, value, constraint) => {
+    await expect(
+      insert("platform_users", { ...PLATFORM_USER, [column]: value }),
+    ).rejects.toMatchObject({ constraint });
+  });
+
+  it("refuse the same email address in another case", async () => {
+    await insert("platform_users", PLATFORM_USER);
+
+    await expect(
+      insert("platform_users", {
+        ...PLATFORM_USER,
+        id: PLATFORM_SESSION.id,
+        email: "ADA@example.com",
+      }),
+    ).rejects.toMatchObject({ constraint: "platform_users_email_key" });
+  });
+
+  it("refuse a session whose secret is not hashed", async () => {
+    await insert("platform_users", PLATFORM_USER);
+
+    await expect(
+      insert("platform_sessions", {
+        ...PLATFORM_SESSION,
+        secret_hash: "a plain secret",
+      }),
+    ).rejects.toMatchObject({
+      constraint: "platform_sessions_secret_hash_check",
+    });
+  });
+
+  it("refuse a session of an unknown user", async () => {
+    await expect(
+      insert("platform_sessions", PLATFORM_SESSION),
+    ).rejects.toMatchObject({
+      constraint: "platform_sessions_user_id_platform_users_id_fk",
+    });
+  });
+
+  it.each([
+    "UPDATE platform_users SET role = 'platform-staff'",
+    "DELETE FROM platform_users",
+    "TRUNCATE platform_users CASCADE",
+    "SELECT * FROM platform_sessions",
+    "DELETE FROM platform_sessions",
+  ])("refuse the platform role: %s", async (sql) => {
+    await expect(client.query(sql)).rejects.toThrow("permission denied");
+  });
+
+  it.each(["platform_users", "platform_sessions"])(
+    "do not let the application role read or add to %s",
+    async (table) => {
+      for (const sql of [
+        `SELECT * FROM ${table}`,
+        `INSERT INTO ${table} DEFAULT VALUES`,
+      ]) {
+        await expect(
+          queryDatabase(database.applicationUrl, sql),
+        ).rejects.toThrow("permission denied");
+      }
+    },
+  );
+});

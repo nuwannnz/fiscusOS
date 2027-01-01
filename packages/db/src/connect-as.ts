@@ -1,9 +1,14 @@
 import pg from "pg";
-import { CONNECTION_TIMEOUT_MS } from "./constants/database.js";
-import { checkApplicationRole } from "./helpers/check-application-role.js";
+import {
+  APPLICATION_ROLE,
+  CONNECTION_TIMEOUT_MS,
+  PLATFORM_ROLE,
+} from "./constants/database.js";
+import { checkRuntimeRole } from "./helpers/check-runtime-role.js";
 import { describeError } from "./helpers/describe-error.js";
 
-export const connectAsApplication = async (
+const connectAs = async (
+  role: string,
   connectionString: string,
 ): Promise<pg.Pool> => {
   const pool = new pg.Pool({
@@ -19,7 +24,7 @@ export const connectAsApplication = async (
       );
     });
     try {
-      await checkApplicationRole(client);
+      await checkRuntimeRole(client, role);
     } finally {
       client.release();
     }
@@ -29,3 +34,10 @@ export const connectAsApplication = async (
     throw error;
   }
 };
+
+export const connectAsApplication = (connectionString: string) =>
+  connectAs(APPLICATION_ROLE, connectionString);
+
+/** For platform administration. It reaches no organisation's data. */
+export const connectAsPlatform = (connectionString: string) =>
+  connectAs(PLATFORM_ROLE, connectionString);

@@ -22,6 +22,13 @@
       "when": 1798649623890,
       "tag": "0002_protect_tenant_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798784232613,
+      "tag": "0003_add_platform_identity",
+      "breakpoints": true
     }
   ]
 }
