@@ -1,8 +1,9 @@
 import { platformSessionRoute, type RouteResult } from "@fiscus-os/contracts";
-import { redirect } from "react-router";
+import { redirect, type ShouldRevalidateFunctionArgs } from "react-router";
 import { ApiFailure } from "../../api/api-failure.js";
 import { callApi } from "../../api/call-api.js";
 import { PLATFORM_SIGN_IN } from "./constants/platform.js";
+import { isNotSignedIn } from "./helpers/is-not-signed-in.js";
 
 export type PlatformUser = RouteResult<typeof platformSessionRoute>["user"];
 
@@ -11,9 +12,14 @@ export const loadPlatformUser = async (): Promise<PlatformUser> => {
   try {
     return (await callApi(platformSessionRoute)).user;
   } catch (error) {
-    if (error instanceof ApiFailure && error.code === "not_signed_in") {
-      throw redirect(PLATFORM_SIGN_IN);
-    }
+    if (isNotSignedIn(error)) throw redirect(PLATFORM_SIGN_IN);
     throw error;
   }
 };
+
+/** If loading again failed too, it would replace the page, and lose its form. */
+export const shouldLoadPlatformUser = ({
+  actionResult,
+  defaultShouldRevalidate,
+}: ShouldRevalidateFunctionArgs) =>
+  defaultShouldRevalidate && !(actionResult instanceof ApiFailure);

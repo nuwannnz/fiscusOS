@@ -24,8 +24,8 @@ export class PlatformSessionController {
 
   @Route(platformSessionRoute)
   read(): RouteResult<typeof platformSessionRoute> {
-    const { name, role } = this.session.user;
-    return { user: { name: name.toString(), role } };
+    const { id, name, role } = this.session.user;
+    return { user: { id: id.toString(), name: name.toString(), role } };
   }
 
   @Route(platformSignOutRoute)

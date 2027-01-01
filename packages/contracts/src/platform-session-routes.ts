@@ -8,6 +8,7 @@ export const platformSessionRoute = defineRoute({
   access: { permission: "own-platform-account.manage" },
   response: z.object({
     user: z.object({
+      id: z.string(),
       name: z.string(),
       role: z.enum(["platform-admin", "platform-staff"]),
     }),

@@ -290,7 +290,7 @@ The organisation is the tenant. Every tenant table has `org_id`.
 The API cannot tell the web app from any other HTTP client, so security never depends on where a request comes from. Anyone holding a live session can act as that user; the design protects the session and limits the damage if it is stolen.
 
 - **Server-side sessions.** The browser holds a session ID and an unguessable secret in an `HttpOnly`, `Secure`, `SameSite` cookie, limited to the exact host. The database stores only a hash of the secret. Page scripts and browser storage never hold it. Platform users have their own cookie, `__Host-fiscus_platform_session`, which is `SameSite=Strict`.
-- **Expiry.** Sessions end after 2 hours idle, or 12 hours in total. Sign-in issues a new session ID, and a password change ends the user's other sessions.
+- **Expiry.** Sessions end after 2 hours idle, or 12 hours in total, by the database's clock. Expired ones are deleted when used, or when someone next signs in. Sign-in issues a new session ID, and a password change ends the user's other sessions.
 - **Password re-entry** is required for sensitive actions: changing roles, reopening a period, exporting all data and creating API credentials.
 - **Browser protections.** Every request that can change something is checked for CSRF before its access, including sign-in, and one sent by another site fails with `cross_site_request`. The check uses `Sec-Fetch-Site`, or else compares `Origin` with the address called, so a proxy must keep the `Host` header. A request with neither header is not from a browser, and is let through. The web app has a strict content security policy. CORS is not treated as access control.
 - **Leak prevention.** Traffic is HTTPS only, except on a local machine. Sensitive values are never logged; see [Logging](#logging).
@@ -305,9 +305,13 @@ The session secret rotates every 10 minutes, so a copied cookie eventually confl
 2. Once the new secret is used, the old one works only for a 60-second grace period, which covers parallel requests and multiple tabs.
 3. If an old secret appears after the grace period, the server ends that session, records it in the audit log and asks the user to sign in again.
 
+- The database holds only hashes, so a new secret is derived from the current one and a random salt stored with the session. The server can therefore repeat it, but the database alone does not reveal it.
+- Each session keeps the hashes of all its old secrets, at most one for every 10 minutes of its 12 hours.
+- Until the audit log exists, ending a copied session only writes the log entry `Session ended because an old secret was used`, with the user's ID.
 - Only that session ends. The account is never blocked, so this cannot be used to lock a user out.
 - Only a secret previously issued for that session triggers this. An unknown secret is simply rejected.
-- Rotation is atomic, so parallel requests cannot create competing secrets.
+- Rotation is atomic, so parallel requests cannot create competing secrets. Each request locks its session while its secret is checked.
+- The browser must accept the new cookie. A client that ignores it keeps its secret until the session ends.
 - Detection is not immediate. A thief can act until an old secret is reused or the session expires, which is why expiry limits and password re-entry are still needed.
 
 A per-request sequence number was considered and rejected: it is guessable, and multiple tabs, parallel requests and lost responses would block genuine users.
@@ -318,7 +322,9 @@ Binding sessions to a device is not in the first release.
 
 - The web app keeps the open form in memory and asks the user to sign in again over it, so no work is lost (UX-5).
 - It then resubmits with the same idempotency key, so a request that had already succeeded is not repeated.
-- If a different user signs in, the form is discarded.
+- If a different user signs in, the form is discarded. This includes signing in from another tab.
+- An action on a platform page sends every change with `callForPageUser` in `apps/web/src/pages/platform`, which does this. It checks who is signed in just before sending, so a sign-in from another tab in that instant is not noticed.
+- Until idempotency keys exist, only a request refused with `not_signed_in` is sent again, because the API refuses it before doing anything. After a lost response the form stays, and the user decides whether to send it again.
 
 ### Passwords
 

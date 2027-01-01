@@ -260,10 +260,10 @@ describe("platform identity", () => {
       const response = await send("GET", { Cookie: `theme=dark; ${cookie}` });
 
       expect(response.status).toBe(200);
-      expect(await response.json()).toStrictEqual({
-        user: { name: ADMIN.name, role: "platform-admin" },
-      });
       const [user] = await query("SELECT id FROM platform_users");
+      expect(await response.json()).toStrictEqual({
+        user: { id: user.id, name: ADMIN.name, role: "platform-admin" },
+      });
       await waitForEntries(api.output, {
         route: "/v1/platform/sessions/current",
         status: 200,
@@ -311,6 +311,66 @@ describe("platform identity", () => {
         );
       }
       expect((await send("GET", { Cookie: otherCookie })).status).toBe(200);
+    });
+
+    const passTime = (minutes: number) =>
+      query(`UPDATE platform_sessions SET
+        last_used_at = last_used_at - interval '${minutes} minutes',
+        secret_started_at = secret_started_at - interval '${minutes} minutes'`);
+
+    it("refuses a session that was not used for 2 hours", async () => {
+      await passTime(120);
+
+      await assertError(await send("GET", { Cookie: cookie }), "not_signed_in");
+      expect(await query("SELECT * FROM platform_sessions")).toEqual([]);
+    });
+
+    it("sends a new cookie when one is due, and ends the session when the old one is used later", async () => {
+      await passTime(10);
+
+      const response = await send("GET", { Cookie: cookie });
+
+      expect(response.status).toBe(200);
+      const [sent = ""] = response.headers.getSetCookie();
+      expect(sent).toMatch(
+        /^__Host-fiscus_platform_session=[^;]+; Path=\/; HttpOnly; Secure; SameSite=Strict$/,
+      );
+      const [newCookie = ""] = sent.split(";");
+      expect(newCookie).not.toBe(cookie);
+      for (const Cookie of [newCookie, cookie]) {
+        const accepted = await send("GET", { Cookie });
+        expect(accepted.status).toBe(200);
+        expect(accepted.headers.getSetCookie()).toEqual([]);
+      }
+
+      await passTime(1);
+
+      await assertError(await send("GET", { Cookie: cookie }), "not_signed_in");
+      await assertError(
+        await send("GET", { Cookie: newCookie }),
+        "not_signed_in",
+      );
+      const [user] = await query("SELECT id FROM platform_users");
+      await waitForEntries(api.output, {
+        level: "warn",
+        message: "Session ended because an old secret was used",
+        userId: user.id,
+      });
+      for (const value of [cookie, newCookie]) {
+        const [, secret = ""] = value.split(".");
+        expect(api.output.stdout).not.toContain(secret);
+      }
+    });
+
+    it("leaves no cookie after signing out when a new one is due", async () => {
+      await passTime(10);
+
+      const response = await send("DELETE", { Cookie: cookie });
+
+      expect(response.status).toBe(204);
+      expect(response.headers.getSetCookie().at(-1)).toMatch(
+        /^__Host-fiscus_platform_session=; Path=\/; Expires=Thu, 01 Jan 1970/,
+      );
     });
 
     it("refuses to sign out for another site, and keeps the session", async () => {

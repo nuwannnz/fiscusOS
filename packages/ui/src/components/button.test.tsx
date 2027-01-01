@@ -13,6 +13,24 @@ test("runs its action by mouse and by keyboard", async () => {
   expect(onPress).toHaveBeenCalledTimes(2);
 });
 
+test("submits a form that it is outside of", async () => {
+  const user = userEvent.setup();
+  const onSubmit = vi.fn((event: SubmitEvent) => event.preventDefault());
+  render(
+    <>
+      <form
+        id="payment"
+        ref={(form) => form?.addEventListener("submit", onSubmit)}
+      />
+      <Button type="submit" form="payment">
+        Save
+      </Button>
+    </>,
+  );
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  expect(onSubmit).toHaveBeenCalledOnce();
+});
+
 test("does nothing while disabled or saving", async () => {
   const user = userEvent.setup();
   const onPress = vi.fn();

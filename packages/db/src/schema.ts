@@ -41,6 +41,9 @@ export const platformUsers = pgTable(
   ],
 );
 
+const timeOf = (name: string) =>
+  timestamp(name, { withTimezone: true }).notNull().defaultNow();
+
 export const platformSessions = pgTable(
   "platform_sessions",
   {
@@ -49,15 +52,33 @@ export const platformSessions = pgTable(
       .notNull()
       .references(() => platformUsers.id),
     secretHash: text("secret_hash").notNull(),
-    createdAt: timestamp("created_at", { withTimezone: true })
+    createdAt: timeOf("created_at"),
+    lastUsedAt: timeOf("last_used_at"),
+    secretStartedAt: timeOf("secret_started_at"),
+    nextSecretHash: text("next_secret_hash"),
+    nextSecretSalt: text("next_secret_salt"),
+    oldSecretHashes: text("old_secret_hashes")
+      .array()
       .notNull()
-      .defaultNow(),
+      .default(sql`'{}'`),
   },
-  ({ secretHash }) => [
+  ({ secretHash, nextSecretHash, nextSecretSalt, oldSecretHashes }) => [
     // A plain secret can never be stored by mistake.
     check(
       "platform_sessions_secret_hash_check",
       sql`${secretHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      "platform_sessions_next_secret_hash_check",
+      sql`${nextSecretHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+    check(
+      "platform_sessions_old_secret_hashes_check",
+      sql`array_to_string(${oldSecretHashes}, ',', '') ~ '^([0-9a-f]{64}(,[0-9a-f]{64})*)?$'`,
+    ),
+    check(
+      "platform_sessions_next_secret_check",
+      sql`(${nextSecretHash} IS NULL) = (${nextSecretSalt} IS NULL)`,
     ),
   ],
 );

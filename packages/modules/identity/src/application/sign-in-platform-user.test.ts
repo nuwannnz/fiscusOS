@@ -36,7 +36,7 @@ const signIn = async (
     { findCredentials: async () => credentials, addFirstAdmin: vi.fn() },
     {
       add: async (session) => void sessions.push(session),
-      findUser: vi.fn(),
+      use: vi.fn(),
       end: vi.fn(),
     },
     { ...fakeHasher, verify },

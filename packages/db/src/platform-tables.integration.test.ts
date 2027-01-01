@@ -75,17 +75,50 @@ describe("the platform tables", () => {
     ).rejects.toMatchObject({ constraint: "platform_users_email_key" });
   });
 
-  it("refuse a session whose secret is not hashed", async () => {
-    await insert("platform_users", PLATFORM_USER);
+  it.each<[string, string, string, Record<string, string>?]>([
+    ["secret_hash", "a plain secret", "platform_sessions_secret_hash_check"],
+    [
+      "next_secret_hash",
+      "a plain secret",
+      "platform_sessions_next_secret_hash_check",
+      { next_secret_salt: "a salt" },
+    ],
+    [
+      "next_secret_hash",
+      PLATFORM_SESSION.secret_hash,
+      "platform_sessions_next_secret_check",
+    ],
+    [
+      "old_secret_hashes",
+      `{${PLATFORM_SESSION.secret_hash},a plain secret}`,
+      "platform_sessions_old_secret_hashes_check",
+    ],
+    [
+      "old_secret_hashes",
+      `{${PLATFORM_SESSION.secret_hash},NULL}`,
+      "platform_sessions_old_secret_hashes_check",
+    ],
+  ])(
+    "refuse a session whose %s is '%s'",
+    async (column, value, constraint, others = {}) => {
+      await insert("platform_users", PLATFORM_USER);
 
-    await expect(
-      insert("platform_sessions", {
-        ...PLATFORM_SESSION,
-        secret_hash: "a plain secret",
-      }),
-    ).rejects.toMatchObject({
-      constraint: "platform_sessions_secret_hash_check",
-    });
+      await expect(
+        insert("platform_sessions", {
+          ...PLATFORM_SESSION,
+          ...others,
+          [column]: value,
+        }),
+      ).rejects.toMatchObject({ constraint });
+    },
+  );
+
+  it("accept the hashes of a session's old secrets", async () => {
+    const { secret_hash: hash } = PLATFORM_SESSION;
+    await insert("platform_users", PLATFORM_USER);
+    const row = { ...PLATFORM_SESSION, old_secret_hashes: `{${hash},${hash}}` };
+
+    await insert("platform_sessions", row);
   });
 
   it("refuse a sign-in attempt whose subject is not hashed", async () => {
@@ -114,6 +147,7 @@ describe("the platform tables", () => {
     "DELETE FROM platform_users",
     "TRUNCATE platform_users CASCADE",
     "UPDATE platform_sessions SET created_at = now()",
+    "UPDATE platform_sessions SET user_id = id",
     "TRUNCATE platform_sessions",
     "TRUNCATE platform_sign_in_attempts",
   ])("refuse the platform role: %s", async (sql) => {

@@ -10,7 +10,7 @@ import { createAppModule } from "../../app.module.js";
 
 const NO_SESSIONS: PlatformSessions = {
   add: async () => {},
-  findUser: async () => undefined,
+  use: async () => undefined,
   end: async () => {},
 };
 
