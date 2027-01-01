@@ -8,7 +8,7 @@ import { REQUEST_ID_HEADER } from "./constants/request-id.js";
 import { buildAddress, type RequestValues } from "./helpers/build-address.js";
 import { readAnswer } from "./helpers/read-answer.js";
 
-type RequestArguments<Route extends RouteDescription> =
+export type RequestArguments<Route extends RouteDescription> =
   keyof RouteRequest<Route> extends never ? [] : [request: RouteRequest<Route>];
 
 /** Calls a described route. Fails with an `ApiFailure`. */

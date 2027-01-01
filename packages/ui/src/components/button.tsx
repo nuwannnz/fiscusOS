@@ -30,6 +30,8 @@ interface ButtonLook {
 export type ButtonProps = ButtonContent &
   ButtonLook & {
     readonly type?: "button" | "submit";
+    /** The ID of the form to submit, for a button outside it. */
+    readonly form?: string;
     readonly isDisabled?: boolean;
     /** Blocks further presses while the action runs, and keeps focus. */
     readonly isPending?: boolean;
@@ -51,6 +53,7 @@ const renderContent = ({ icon, children }: ButtonContent) => (
 export const Button = ({
   variant = "secondary",
   type = "button",
+  form,
   isDisabled = false,
   isPending = false,
   isExpanded,
@@ -64,6 +67,7 @@ export const Button = ({
       isPending={isPending}
       className={buttonClass(variant, content.label !== undefined)}
       {...omitUndefined({
+        form,
         onPress,
         "aria-expanded": isExpanded,
         "aria-label": content.label,
