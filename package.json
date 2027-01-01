@@ -27,7 +27,8 @@
     "db:setup": "pnpm --filter @fiscus-os/db db:setup",
     "db:migrate": "pnpm --filter @fiscus-os/db db:migrate",
     "db:generate": "pnpm --filter @fiscus-os/db db:generate",
-    "dev": "docker compose up --build --wait && echo \"All services are healthy\" && docker compose watch --no-up",
+    "dev": "docker compose up --build --wait && pnpm dev:seed && echo \"All services are healthy\" && docker compose watch --no-up",
+    "dev:seed": "docker compose exec -T postgres psql --username=postgres --dbname=fiscus_os --set=ON_ERROR_STOP=1 --quiet < tools/dev/seed.sql",
     "dev:down": "docker compose down"
   },
   "devDependencies": {

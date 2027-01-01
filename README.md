@@ -34,6 +34,15 @@ This starts Postgres, the API and the web app with live reload. It sets up and m
 
 Ctrl+C stops live reload but not the containers. `pnpm dev:down` stops them and keeps the data.
 
+`pnpm dev` also adds these users to the local database. Sign in at <http://localhost:5173/platform/sign-in>:
+
+| Email address | Password | Role |
+|---|---|---|
+| `admin@example.com` | `local-only-password` | Platform admin |
+| `staff@example.com` | `local-only-password` | Platform staff |
+
+They exist only in the Postgres that `pnpm dev` starts. Starting again keeps any changes you made to them. `pnpm dev:seed` adds them while the containers are running.
+
 ## Database
 
 `pnpm dev` runs the first two commands for you.
@@ -55,7 +64,7 @@ Review the SQL before committing it. There is no undo: fix a mistake with a new 
 
 ## First platform admin
 
-Platform users operate the deployment, and belong to no organisation. Create the first one after setting the variables above:
+Platform users operate the deployment, and belong to no organisation. `pnpm dev` adds an admin to the local database, so there this command refuses. For any other deployment, create the first one after setting the variables above for its database:
 
 ```bash
 pnpm platform:create-admin --name "Ada Lovelace" --email ada@example.com
@@ -63,7 +72,7 @@ pnpm platform:create-admin --name "Ada Lovelace" --email ada@example.com
 
 It asks for a password of at least 15 characters, without showing it. A script can send the password as the first line of standard input instead. Never put it in the command, where the shell's history would keep it. The command refuses if a platform admin already exists.
 
-The admin signs in at `/platform/sign-in` in the web app, which is <http://localhost:5173/platform/sign-in> with `pnpm dev`.
+The admin signs in at `/platform/sign-in` in the web app.
 
 ## Behind a proxy
 
