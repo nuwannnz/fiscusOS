@@ -1,11 +1,19 @@
 import { Button, type ButtonVariant, Dialog, TextField } from "@fiscus-os/ui";
-import { useId, useState, type ReactNode, type SubmitEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  type ReactNode,
+  type SubmitEvent,
+} from "react";
 import { useFetcher } from "react-router";
 import type { ApiFailure } from "../../api/api-failure.js";
 import { FailureNotice } from "../../shell/failure-notice.js";
 
 export interface ConfirmPasswordDialogProps {
   readonly title: string;
+  /** Says that the action failed. */
+  readonly failureTitle?: string;
   /** What will happen. */
   readonly children: ReactNode;
   readonly confirmLabel: string;
@@ -14,17 +22,21 @@ export interface ConfirmPasswordDialogProps {
   readonly action: string;
   /** Sent together with `currentPassword`. */
   readonly fields?: Readonly<Record<string, string>>;
+  /** Called when `fields` are wrong, which only the page below can show. */
+  readonly onInvalidFields?: (failure: ApiFailure) => void;
   readonly onClose: () => void;
 }
 
 /** Asks for the user's own password before a sensitive change. */
 export const ConfirmPasswordDialog = ({
   title,
+  failureTitle = "Nothing was changed",
   children,
   confirmLabel,
   variant,
   action,
   fields = {},
+  onInvalidFields,
   onClose,
 }: ConfirmPasswordDialogProps) => {
   const formId = useId();
@@ -32,6 +44,10 @@ export const ConfirmPasswordDialog = ({
   const [currentPassword, setCurrentPassword] = useState("");
   const [isChecked, setChecked] = useState(false);
   const isPending = state !== "idle";
+
+  useEffect(() => {
+    if (!isPending && failure?.fields.length) onInvalidFields?.(failure);
+  }, [isPending, failure, onInvalidFields]);
 
   const send = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -64,7 +80,7 @@ export const ConfirmPasswordDialog = ({
     >
       <p>{children}</p>
       {failure && !isPending && (
-        <FailureNotice title="Nothing was changed" failure={failure} />
+        <FailureNotice title={failureTitle} failure={failure} />
       )}
       <form id={formId} method="post" noValidate onSubmit={send}>
         <TextField

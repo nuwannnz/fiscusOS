@@ -1,9 +1,9 @@
 import { Button, Card, Notice } from "@fiscus-os/ui";
-import { useFetcher, useSearchParams } from "react-router";
-import { FailureNotice } from "../../shell/failure-notice.js";
+import { useState } from "react";
+import { useLocation, useSearchParams } from "react-router";
+import { ConfirmPasswordDialog } from "../platform/confirm-password-dialog.js";
 import { PLATFORM_USERS } from "../platform/constants/platform.js";
 import type { ManagedUser } from "./load-platform-users.js";
-import type { resendInvitation } from "./platform-user-actions.js";
 
 /** For a user who has not chosen a password yet. */
 export const InvitationCard = ({
@@ -11,20 +11,14 @@ export const InvitationCard = ({
 }: {
   readonly user: ManagedUser;
 }) => {
-  const {
-    submit,
-    state,
-    data: failure,
-  } = useFetcher<typeof resendInvitation>();
   const [search] = useSearchParams();
-  const isPending = state !== "idle";
-  const result = isPending || failure ? undefined : search.get("invitation");
+  const result = search.get("invitation");
+  // Sending leads to a new visit of this page, which closes the dialog.
+  const { key } = useLocation();
+  const [askedAt, setAskedAt] = useState<string>();
 
   return (
     <>
-      {failure && !isPending && (
-        <FailureNotice title="Nothing was sent" failure={failure} />
-      )}
       {result === "sent" && (
         <Notice tone="positive" title="The invitation was sent">
           The link in it works once, for 72 hours.
@@ -43,18 +37,20 @@ export const InvitationCard = ({
           cancels the link in the one before.
         </p>
         <div>
-          <Button
-            isPending={isPending}
-            onPress={() =>
-              void submit(null, {
-                method: "post",
-                action: `${PLATFORM_USERS}/${id}/invitation`,
-              })
-            }
-          >
-            Send a new invitation
-          </Button>
+          <Button onPress={() => setAskedAt(key)}>Send a new invitation</Button>
         </div>
+        {askedAt === key && (
+          <ConfirmPasswordDialog
+            title="Send a new invitation"
+            failureTitle="Nothing was sent"
+            confirmLabel="Send"
+            variant="primary"
+            action={`${PLATFORM_USERS}/${id}/invitation`}
+            onClose={() => setAskedAt(undefined)}
+          >
+            The link sent to {email} before will stop working.
+          </ConfirmPasswordDialog>
+        )}
       </Card>
     </>
   );

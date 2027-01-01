@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { NEW_PASSWORD } from "./constants/invitation.js";
 import { PLATFORM_PASSWORD } from "./constants/platform-user.js";
 import { collectErrors } from "./helpers/collect-errors.js";
@@ -16,6 +16,16 @@ let admin: ReturnType<typeof addPlatformUser>;
 let email: string;
 // Tests run at the same time, and see each other's users.
 let name: string;
+
+const confirmPassword = async (page: Page) => {
+  const password = page.getByLabel("Your password");
+  await expect(password).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(password).toBeFocused();
+  await page.keyboard.type(PLATFORM_PASSWORD);
+  await page.keyboard.press("Enter");
+  await expect(password).toBeHidden();
+};
 
 test.beforeEach(() => {
   admin = addPlatformUser("platform-admin");
@@ -35,6 +45,8 @@ test("an admin invites a staff user by email, who has no admin access and loses 
   baseURL,
   request,
 }) => {
+  // The whole journey, in two browsers.
+  test.slow();
   const errors = collectErrors(page);
   await signIn(page, admin.email, PLATFORM_PASSWORD);
   await page.getByRole("link", { name: "Users" }).press("Enter");
@@ -49,6 +61,7 @@ test("an admin invites a staff user by email, who has no admin access and loses 
   await page.keyboard.press("Tab");
   await page.keyboard.type(email);
   await page.keyboard.press("Enter");
+  await confirmPassword(page);
 
   await expect(pageHeading(page, name)).toBeVisible();
   await expect(page.getByText("The invitation was sent")).toBeVisible();
@@ -56,6 +69,7 @@ test("an admin invites a staff user by email, who has no admin access and loses 
   await page
     .getByRole("button", { name: "Send a new invitation" })
     .press("Enter");
+  await confirmPassword(page);
   const readInvitations = openMailbox(request, email);
   await expect.poll(async () => (await readInvitations()).length).toBe(2);
   const [newest = "", cancelled = ""] = await readInvitations();
@@ -86,10 +100,7 @@ test("an admin invites a staff user by email, who has no admin access and loses 
   await page.getByRole("button", { name: "Deactivate" }).press("Enter");
   await expect(page.getByLabel("Your password")).toBeVisible();
   expect(await findViolations(page)).toEqual([]);
-  await page.keyboard.press("Tab");
-  await expect(page.getByLabel("Your password")).toBeFocused();
-  await page.keyboard.type(PLATFORM_PASSWORD);
-  await page.keyboard.press("Enter");
+  await confirmPassword(page);
   await expect(pageHeading(page, "Platform users")).toBeVisible();
   await expect(page.getByRole("row", { name })).toContainText("Deactivated");
   expect(errors).toEqual([]);
@@ -107,6 +118,7 @@ test("a change whose session has ended is sent after signing in again, over its 
   await page.getByLabel("Name").fill(name);
   await page.getByLabel("Email address").fill(email);
   await page.keyboard.press("Enter");
+  await confirmPassword(page);
   await expect(pageHeading(page, name)).toBeVisible();
 
   await page.getByRole("button", { name: "Platform staff" }).press("Enter");

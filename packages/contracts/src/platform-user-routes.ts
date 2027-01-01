@@ -33,6 +33,7 @@ export const platformInviteUserRoute = defineRoute({
     name: z.string(),
     email: z.string(),
     role: platformRole,
+    currentPassword: z.string(),
   }),
   response: invitation,
 });
@@ -43,6 +44,7 @@ export const platformResendInvitationRoute = defineRoute({
   path: "/v1/platform/users/:id/invitation",
   access: MANAGE_USERS,
   parameters,
+  body: z.strictObject({ currentPassword: z.string() }),
   response: invitation,
 });
 

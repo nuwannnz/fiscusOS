@@ -9,8 +9,11 @@ import {
 } from "./test/constants/platform-invitee.js";
 import { assertError } from "./test/helpers/assert-error.js";
 import { createAdmin } from "./test/helpers/create-admin.js";
+import { lengthenWaits } from "./test/helpers/lengthen-waits.js";
 import { waitForEntries } from "./test/helpers/read-entries.js";
 import { startHealthyApi } from "./test/helpers/start-healthy-api.js";
+
+const CONFIRMED = { currentPassword: ADMIN.password };
 
 describe("platform users", () => {
   let database: Awaited<ReturnType<typeof startMigratedDatabase>>;
@@ -42,7 +45,7 @@ describe("platform users", () => {
   };
 
   const invite = async (body = GRACE) => {
-    const response = await send("POST", "users", body);
+    const response = await send("POST", "users", { ...body, ...CONFIRMED });
     expect(response.status).toBe(200);
     const { id } = (await response.json()) as { id: string };
     // Only the email holds the secret, so it is replaced by a known one.
@@ -100,7 +103,7 @@ describe("platform users", () => {
   });
 
   it("saves the user and says so when the email cannot be sent, and resends", async () => {
-    const response = await send("POST", "users", GRACE);
+    const response = await send("POST", "users", { ...GRACE, ...CONFIRMED });
     const { id, isSent } = (await response.json()) as {
       id: string;
       isSent: boolean;
@@ -114,7 +117,7 @@ describe("platform users", () => {
       query("SELECT secret_hash FROM platform_one_time_links");
     const before = await readHash();
 
-    const resent = await send("POST", `users/${id}/invitation`);
+    const resent = await send("POST", `users/${id}/invitation`, CONFIRMED);
 
     expect(await resent.json()).toEqual({ id, isSent: false });
     expect(await readHash()).not.toEqual(before);
@@ -127,8 +130,12 @@ describe("platform users", () => {
 
     for (const [method, path, body] of [
       ["GET", "users"],
-      ["POST", "users", { ...GRACE, email: "eve@example.com" }],
-      ["POST", `users/${id}/invitation`],
+      [
+        "POST",
+        "users",
+        { ...GRACE, email: "eve@example.com", currentPassword: NEW_PASSWORD },
+      ],
+      ["POST", `users/${id}/invitation`, { currentPassword: NEW_PASSWORD }],
       [
         "PUT",
         `users/${id}/role`,
@@ -145,15 +152,41 @@ describe("platform users", () => {
 
   it("names every invalid field of an invitation, and an address in use", async () => {
     await assertError(
-      await send("POST", "users", { ...GRACE, name: " ", email: "grace" }),
+      await send("POST", "users", {
+        ...GRACE,
+        name: " ",
+        email: "grace",
+        currentPassword: "not checked before the fields",
+      }),
       "invalid_request",
       ["body.name", "body.email"],
     );
     await assertError(
-      await send("POST", "users", { ...GRACE, email: "ADA@example.com" }),
+      await send("POST", "users", {
+        ...GRACE,
+        ...CONFIRMED,
+        email: "ADA@example.com",
+      }),
       "email_in_use",
     );
     expect(await listUsers()).toHaveLength(1);
+  });
+
+  it("sends no invitation without the admin's own password", async () => {
+    const wrong = { currentPassword: NEW_PASSWORD };
+    await assertError(
+      await send("POST", "users", { ...GRACE, ...wrong }),
+      "wrong_password",
+    );
+    expect(await listUsers()).toHaveLength(1);
+
+    const id = await invite();
+    await assertError(
+      await send("POST", `users/${id}/invitation`, wrong),
+      "wrong_password",
+    );
+    // The link sent before still works.
+    expect((await accept()).status).toBe(204);
   });
 
   it("refuses a weak password and a wrong secret, and keeps the link", async () => {
@@ -201,7 +234,7 @@ describe("platform users", () => {
     );
     await assertError(await deactivate(), "user_changed");
     await assertError(
-      await send("POST", `users/${id}/invitation`),
+      await send("POST", `users/${id}/invitation`, CONFIRMED),
       "user_changed",
     );
   });
@@ -214,6 +247,7 @@ describe("platform users", () => {
     for (let count = 0; count < 5; count += 1) {
       await assertError(await deactivate(NEW_PASSWORD), "wrong_password");
     }
+    await lengthenWaits(database.adminUrl);
     await assertError(await deactivate(ADMIN.password), "too_many_attempts");
     // The same attempts count for signing in.
     await assertError(

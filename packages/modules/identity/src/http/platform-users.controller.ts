@@ -76,6 +76,7 @@ export class PlatformUsersController {
       name: () => PlatformUserName.from(body.name),
       email: () => EmailAddress.from(body.email),
     });
+    await this.confirmPassword(body.currentPassword);
     const sent = await this.inviteUser.execute({
       name,
       email,
@@ -88,10 +89,13 @@ export class PlatformUsersController {
   @Route(platformResendInvitationRoute)
   async resendInvitation({
     parameters,
+    body,
   }: RouteInputs<typeof platformResendInvitationRoute>): Promise<
     RouteResult<typeof platformResendInvitationRoute>
   > {
-    const sent = await this.inviteUser.resend(readUserId(parameters.id));
+    const id = readUserId(parameters.id);
+    await this.confirmPassword(body.currentPassword);
+    const sent = await this.inviteUser.resend(id);
     if (typeof sent === "string") throw new ApiError(CODE_BY_REFUSAL[sent]);
     return { id: sent.userId.toString(), isSent: sent.isSent };
   }

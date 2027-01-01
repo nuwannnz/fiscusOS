@@ -45,6 +45,11 @@ beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
 });
 
+const typePassword = async (user: ReturnType<typeof openPage>["user"]) => {
+  const dialog = within(await screen.findByRole("dialog"));
+  await user.type(dialog.getByLabelText("Your password"), "a password{Enter}");
+};
+
 describe("the users page", () => {
   it("lists everyone, and is in the menu of an admin", async () => {
     answerPages(listOf(ADA, GRACE));
@@ -93,6 +98,7 @@ describe("the invitation form", () => {
       "grace@example.com",
     );
     await user.keyboard("{Enter}");
+    await typePassword(user);
     return { ...api, user };
   };
 
@@ -109,7 +115,12 @@ describe("the invitation form", () => {
     expect(readChanges()).toEqual([
       [
         "POST /v1/platform/users",
-        { name: "Grace", email: "grace@example.com", role: "platform-staff" },
+        {
+          name: "Grace",
+          email: "grace@example.com",
+          role: "platform-staff",
+          currentPassword: "a password",
+        },
       ],
     ]);
   });
@@ -123,12 +134,26 @@ describe("the invitation form", () => {
     await user.click(
       screen.getByRole("button", { name: "Send a new invitation" }),
     );
+    await typePassword(user);
 
     expect(await screen.findByText("The invitation was sent")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(readChanges().at(-1)?.[0]).toBe(
+    expect(readChanges().at(-1)).toEqual([
       `POST /v1/platform/users/${GRACE.id}/invitation`,
+      { currentPassword: "a password" },
+    ]);
+  });
+
+  it("invites nobody with a wrong password, and lets the admin try again", async () => {
+    const { user } = await sendInvitation(fail("wrong_password"), sent(true));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Nobody was invited",
     );
+    await user.click(screen.getByRole("button", { name: "Send" }));
+
+    expect(await heading("Grace")).toBeTruthy();
   });
 
   it("shows what is wrong beside its field, and keeps what was typed", async () => {
@@ -142,6 +167,7 @@ describe("the invitation form", () => {
     });
 
     expect(await screen.findByText("Use a valid address.")).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("Grace");
   });
 });

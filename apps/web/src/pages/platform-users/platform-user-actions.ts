@@ -32,19 +32,29 @@ export const inviteUser = async ({ request }: ActionFunctionArgs) => {
     name: String(form.get("name")),
     email: String(form.get("email")),
     role: readRole(form),
+    currentPassword: String(form.get("currentPassword")),
   };
   return returnFailure(async () =>
     showInvitation(await callForPageUser(platformInviteUserRoute, { body })),
   );
 };
 
-export const resendInvitation = ({ params }: ActionFunctionArgs) =>
-  returnFailure(async () => {
-    const parameters = { id: String(params.id) };
-    return showInvitation(
-      await callForPageUser(platformResendInvitationRoute, { parameters }),
-    );
-  });
+export const resendInvitation = async ({
+  request,
+  params,
+}: ActionFunctionArgs) => {
+  const form = await request.formData();
+  const parameters = { id: String(params.id) };
+  const body = { currentPassword: String(form.get("currentPassword")) };
+  return returnFailure(async () =>
+    showInvitation(
+      await callForPageUser(platformResendInvitationRoute, {
+        parameters,
+        body,
+      }),
+    ),
+  );
+};
 
 export const changeRole = async ({ request, params }: ActionFunctionArgs) => {
   const form = await request.formData();

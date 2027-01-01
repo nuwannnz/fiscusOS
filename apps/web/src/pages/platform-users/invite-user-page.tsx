@@ -5,27 +5,33 @@ import {
   SelectField,
   TextField,
 } from "@fiscus-os/ui";
-import { useState, type SubmitEvent } from "react";
-import { useFetcher } from "react-router";
+import { useCallback, useState, type SubmitEvent } from "react";
+import type { ApiFailure } from "../../api/api-failure.js";
 import { fieldError } from "../../api/helpers/field-error.js";
 import { FailureNotice } from "../../shell/failure-notice.js";
 import { Page } from "../../shell/page.js";
-import { PLATFORM_USERS } from "../platform/constants/platform.js";
+import { ConfirmPasswordDialog } from "../platform/confirm-password-dialog.js";
+import { PLATFORM_USERS, ROLE_NAMES } from "../platform/constants/platform.js";
 import { ROLE_OPTIONS } from "./constants/platform-users.js";
-import type { inviteUser } from "./platform-user-actions.js";
+import type { ManagedUser } from "./load-platform-users.js";
 
 export const InviteUserPage = () => {
-  const { submit, state, data } = useFetcher<typeof inviteUser>();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("platform-staff");
-  const isPending = state !== "idle";
-  const failure = isPending ? undefined : data;
+  const [failure, setFailure] = useState<ApiFailure>();
+  const [isAsking, setAsking] = useState(false);
 
-  const send = (event: SubmitEvent<HTMLFormElement>) => {
+  const ask = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!isPending) void submit({ name, email, role }, { method: "post" });
+    setFailure(undefined);
+    setAsking(true);
   };
+
+  const showInvalidFields = useCallback((invalid: ApiFailure) => {
+    setFailure(invalid);
+    setAsking(false);
+  }, []);
 
   return (
     <Page title="Invite a user">
@@ -37,7 +43,7 @@ export const InviteUserPage = () => {
         <form
           method="post"
           noValidate
-          onSubmit={send}
+          onSubmit={ask}
           className="flex flex-col items-start gap-3"
         >
           <TextField
@@ -65,13 +71,28 @@ export const InviteUserPage = () => {
             help="Platform admins can also invite users and change their access."
           />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" isPending={isPending}>
+            <Button type="submit" variant="primary">
               Send the invitation
             </Button>
             <ButtonLink href={PLATFORM_USERS}>Cancel</ButtonLink>
           </div>
         </form>
       </Card>
+      {isAsking && (
+        <ConfirmPasswordDialog
+          title="Send the invitation"
+          failureTitle="Nobody was invited"
+          confirmLabel="Send"
+          variant="primary"
+          action={`${PLATFORM_USERS}/invite`}
+          fields={{ name, email, role }}
+          onInvalidFields={showInvalidFields}
+          onClose={() => setAsking(false)}
+        >
+          {email || "The new user"} will be:{" "}
+          {ROLE_NAMES[role as ManagedUser["role"]]}.
+        </ConfirmPasswordDialog>
+      )}
     </Page>
   );
 };
