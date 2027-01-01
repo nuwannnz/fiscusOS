@@ -11,7 +11,8 @@ export interface TopBarProps {
   readonly title: string;
   readonly tabs: readonly TopBarTab[];
   readonly current: string;
-  readonly businessName: string;
+  /** Left out where no business is open. */
+  readonly businessName?: string;
   /** Icon buttons, at the far end. */
   readonly children?: ReactNode;
 }
@@ -43,9 +44,11 @@ export const TopBar = ({
       ))}
     </nav>
     <div className="ml-auto flex items-center gap-2 py-2 max-md:ml-0 max-md:flex-1">
-      <span className="mr-2 font-medium whitespace-nowrap max-md:mr-auto">
-        {businessName}
-      </span>
+      {businessName !== undefined && (
+        <span className="mr-2 font-medium whitespace-nowrap max-md:mr-auto">
+          {businessName}
+        </span>
+      )}
       {children}
     </div>
   </header>

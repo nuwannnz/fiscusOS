@@ -1,0 +1,45 @@
+{
+  "name": "@fiscus-os/system",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./http": "./dist/http/index.js",
+    "./infrastructure": "./dist/infrastructure/index.js"
+  },
+  "scripts": {
+    "build": "tsc --build",
+    "typecheck": "tsc --build",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fiscus-os/contracts": "workspace:*",
+    "@fiscus-os/db": "workspace:*",
+    "@fiscus-os/logger": "workspace:*",
+    "@nestjs/common": "12.7.6"
+  },
+  "nx": {
+    "tags": [
+      "type:module",
+      "module:system"
+    ],
+    "targets": {
+      "build": {
+        "dependsOn": [
+          "^build"
+        ]
+      },
+      "typecheck": {
+        "dependsOn": [
+          "^typecheck"
+        ]
+      },
+      "test": {
+        "dependsOn": [
+          "^build"
+        ]
+      }
+    }
+  }
+}

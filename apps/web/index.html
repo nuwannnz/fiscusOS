@@ -10,6 +10,9 @@
       fiscusOS requires JavaScript. Turn it on in your browser, then reload this
       page.
     </noscript>
+    <!-- React Aria adds an inline style unless this ID exists. The policy blocks
+      it, and the ui package already has the rule. -->
+    <template id="react-aria-pressable-style"></template>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

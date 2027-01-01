@@ -129,3 +129,28 @@ test("web accepts contracts and ui and rejects logger", async () => {
   await accepts(WEB_FILE, "@fiscus-os/contracts", "@fiscus-os/ui");
   await rejects(WEB_FILE, "@fiscus-os/logger");
 });
+
+test("api accepts a module's entry point, controllers and adapters, and rejects its other files", async () => {
+  await accepts(
+    API_FILE,
+    "@fiscus-os/ledger",
+    "@fiscus-os/ledger/http",
+    "@fiscus-os/ledger/infrastructure",
+  );
+  await rejects(
+    API_FILE,
+    "@fiscus-os/ledger/domain",
+    "@fiscus-os/ledger/application",
+    "@fiscus-os/ledger/http/controller",
+  );
+});
+
+test("only api accepts a module's controllers and adapters", async () => {
+  for (const file of [WEB_FILE, HTTP_FILE, INFRASTRUCTURE_FILE]) {
+    await rejects(
+      file,
+      "@fiscus-os/receivables/http",
+      "@fiscus-os/receivables/infrastructure",
+    );
+  }
+});

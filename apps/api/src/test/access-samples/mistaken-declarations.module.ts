@@ -1,6 +1,6 @@
 import { Access } from "@fiscus-os/contracts/nest";
 import { Controller, Get, Module } from "@nestjs/common";
-import { AppModule } from "../../app.module.js";
+import { createTestAppModule } from "../helpers/create-test-app-module.js";
 import { run } from "./access-samples.module.js";
 
 const forcedOntoClass = Access("public") as unknown as ClassDecorator;
@@ -75,7 +75,7 @@ class SharedController extends SharedMethods {
 }
 
 @Module({
-  imports: [AppModule],
+  imports: [createTestAppModule()],
   controllers: [
     MistakenController,
     PublicClassController,

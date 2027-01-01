@@ -25,7 +25,7 @@ Section 1 records the product owner's decisions. The later sections are the deta
 | Database | PostgreSQL, not swappable | Its constraints, triggers and row-level security (RLS) enforce the guarantees |
 | Data access | Drizzle | Close to SQL; suits an append-only ledger |
 | Backend framework | NestJS, at the edge only, which includes `contracts/nest` | Global guards allow deny-by-default permissions (AC-6) |
-| Frontend | React | |
+| Frontend | React, with React Router | Its loaders cover loading, errors and unknown addresses without another library |
 | UI | React Aria Components, Tailwind and our own design tokens | Accessibility and keyboard entry (UX-7, UX-8) |
 | Local development | Fully local, in Docker | |
 | Testing | TDD, strict unit tests, Playwright for UI flows | |
@@ -57,6 +57,7 @@ Checked on 2026-12-29. Pin exact versions in the lockfile and Docker images.
 | Testing Library (React) / jsdom / axe-core | 16.3.3 / 31.3.0 / 4.14.1 |
 | Vite / Vitest | 8.4.6 / 5.1.2 |
 | Playwright | 1.66.1 |
+| React Router | 8.5.5 |
 | fast-check | 5.0.1 |
 | Testcontainers | 12.2.4 |
 | ESLint / typescript-eslint | 10.17.0 / 8.79.0 |
@@ -99,6 +100,7 @@ packages/
 | `reports` | Financial statements, ageing, tax summary |
 | `data-transfer` | CSV import and full export |
 | `audit` | Tamper-evident audit log |
+| `system` | Whether the system is working, for everyone |
 
 ## 3. Domain-driven design
 
@@ -118,7 +120,8 @@ Rules, enforced by Nx tags and lint in CI:
 - Module dependencies are one-way. For example, `receivables` calls `ledger`; `ledger` never calls `receivables`.
 - `web` may import `core`, for example to preview totals. The server's result is always authoritative.
 - Each project has a `type:<kind>` tag in its `package.json`, and each module also has `module:<name>`. `web` may import only `core`, `contracts` and `ui`, and uses only the main entry point of `contracts`, never `contracts/nest`.
-- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`, `contracts` and `logger`.
+- Imports are denied by default: `contracts`, `db`, `ui` and `e2e` import no workspace package until the story that creates each one allows it. So far `api` may import only `db`, `contracts`, `logger` and modules.
+- `api` puts each module together, so it alone may also import `@fiscus-os/<module>/http` and `@fiscus-os/<module>/infrastructure`. Everything else uses only the module's entry point.
 - Module files sit in one of the four layers, apart from the entry point `src/index.ts`. A file anywhere else may import no workspace package or module file.
 
 Practical limits that keep DDD from getting in the way:
@@ -271,6 +274,11 @@ The organisation is the tenant. Every tenant table has `org_id`.
 - The API document is public, at `GET /v1/openapi.json`, and lists every described route. A schema that refers to itself must have a name, given with `.meta({ id })`, or two of them could overwrite each other in the document.
 - Every other failure has the same format. An unexpected one returns `internal_error`, which reveals nothing about its cause, and a response that fails after it has started is cut off. NestJS answers a file that fails by itself, so the first route that sends a file must handle that.
 - The API makes a random ID for every request and returns it in the `X-Request-Id` header. An ID sent by the caller is ignored.
+- The web app calls a described route with `callApi` in `apps/web/src/api`, typed from its description. It returns only a checked response, and fails with `ApiFailure`, which has the code, message, request ID and invalid fields. The codes `unreachable` and `unexpected_response` exist only there.
+- The page and the API share one address. In development, Vite passes `/v1` on to the API.
+- `GET /v1/status` is public and says only whether the database answers. Callers share one check, so requests cannot use up the database connections.
+- A page loads its data in a React Router loader. The layout stays when a page loads or fails, and a slow load is announced without removing the current page. The error page shows only the message and request ID of an `ApiFailure`.
+- The content security policy is in `apps/web/src/build`. It allows only the app's own files, with no inline code. The built page holds it, but browsers accept `frame-ancestors` only in a header, so **whatever serves the web app must also send the policy as a header**, and return the page for unknown addresses. Zod runs without `eval`, which the policy blocks.
 - The design system in `ui` defines tokens for colour, type and spacing, and wraps React Aria Components. Application code uses `ui`, not the underlying library. See [design-system.md](design-system.md).
 - The design has a light and a dark theme that share the same token names. Tables have clear lines between cells, cards have soft edges, and table rows are compact (32px) by default.
 

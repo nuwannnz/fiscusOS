@@ -3,7 +3,7 @@ import { Access, Route } from "@fiscus-os/contracts/nest";
 import { Controller, Get, Module, Post } from "@nestjs/common";
 import { type Mock, vi } from "vitest";
 import { z } from "zod";
-import { AppModule } from "../../app.module.js";
+import { createTestAppModule } from "../helpers/create-test-app-module.js";
 
 // Every method calls this, so a test can see whether one ran.
 export const run: Mock<() => void> = vi.fn();
@@ -58,5 +58,8 @@ class AccessSamplesController {
   }
 }
 
-@Module({ imports: [AppModule], controllers: [AccessSamplesController] })
+@Module({
+  imports: [createTestAppModule()],
+  controllers: [AccessSamplesController],
+})
 export class AccessSamplesModule {}

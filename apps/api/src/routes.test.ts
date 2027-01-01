@@ -6,12 +6,12 @@ import {
 } from "@nestjs/platform-express";
 import { All, Controller, Get, Module, Post, type Type } from "@nestjs/common";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { AppModule } from "./app.module.js";
 import { createApp } from "./create-app.js";
 import {
   PUBLIC_ROUTES,
   type PublicRoute,
 } from "./test/constants/public-routes.js";
+import { createTestAppModule } from "./test/helpers/create-test-app-module.js";
 import { findRouteProblems } from "./test/helpers/find-route-problems.js";
 
 const startWith = async (controller: Type) => {
@@ -58,7 +58,7 @@ class UndeclaredController {
 
 describe("the routes of the real API", () => {
   it("are public only where approved", async () => {
-    const app = await createApp(AppModule);
+    const app = await createApp(createTestAppModule());
     onTestFinished(() => app.close());
 
     expect(findRouteProblems(app, PUBLIC_ROUTES)).toStrictEqual([]);
