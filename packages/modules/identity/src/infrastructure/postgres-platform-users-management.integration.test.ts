@@ -209,6 +209,7 @@ describe("managing platform users in Postgres", () => {
         id: SessionId.generate(),
         userId: id,
         secretHash: SessionSecretHash.of(SessionSecret.generate()),
+        passwordHash: PASSWORD_HASH,
       });
     }
 

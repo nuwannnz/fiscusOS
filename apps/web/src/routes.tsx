@@ -1,3 +1,7 @@
+import {
+  platformAcceptInvitationRoute,
+  platformResetPasswordRoute,
+} from "@fiscus-os/contracts";
 import type { RouteObject } from "react-router";
 import { ErrorPage } from "./pages/error-page.js";
 import { HomePage } from "./pages/home-page.js";
@@ -11,8 +15,17 @@ import { signIn, signOut } from "./pages/platform/platform-actions.js";
 import { PlatformHomePage } from "./pages/platform/platform-home-page.js";
 import { PlatformPages } from "./pages/platform/platform-pages.js";
 import { PlatformSignInPage } from "./pages/platform/platform-sign-in-page.js";
-import { acceptInvitation } from "./pages/platform-invitation/accept-invitation.js";
-import { AcceptInvitationPage } from "./pages/platform-invitation/accept-invitation-page.js";
+import {
+  changePassword,
+  endSession,
+} from "./pages/platform-account/account-actions.js";
+import { AccountPage } from "./pages/platform-account/account-page.js";
+import { loadSessions } from "./pages/platform-account/load-sessions.js";
+import { AcceptInvitationPage } from "./pages/platform-password/accept-invitation-page.js";
+import { createChoosePassword } from "./pages/platform-password/choose-password.js";
+import { ForgottenPasswordPage } from "./pages/platform-password/forgotten-password-page.js";
+import { requestPasswordReset } from "./pages/platform-password/request-password-reset.js";
+import { ResetPasswordPage } from "./pages/platform-password/reset-password-page.js";
 import { InviteUserPage } from "./pages/platform-users/invite-user-page.js";
 import {
   loadManagedUser,
@@ -75,10 +88,28 @@ export const routes = createRoutes([
       {
         path: "invitation",
         element: <AcceptInvitationPage />,
-        action: acceptInvitation,
+        action: createChoosePassword(platformAcceptInvitationRoute),
+      },
+      {
+        path: "forgotten-password",
+        element: <ForgottenPasswordPage />,
+        action: requestPasswordReset,
+      },
+      {
+        path: "password-reset",
+        element: <ResetPasswordPage />,
+        action: createChoosePassword(platformResetPasswordRoute),
       },
       createPlatformRoute([
         { index: true, element: <PlatformHomePage /> },
+        {
+          path: "account",
+          element: <AccountPage />,
+          loader: loadSessions,
+          action: changePassword,
+          shouldRevalidate: keepPageAfterFailure,
+        },
+        { path: "account/sessions/:id", action: endSession },
         {
           path: "users",
           children: [

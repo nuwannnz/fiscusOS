@@ -35,16 +35,19 @@ export class SignInPlatformUser {
     password: Password,
     address: NetworkAddress,
   ): Promise<PlatformSignIn | SignInRefusal> {
-    const userId = await this.checkPassword.execute(email, password, address);
-    if (typeof userId === "string") return userId;
+    const checked = await this.checkPassword.execute(email, password, address);
+    if (typeof checked === "string") return checked;
 
     const id = SessionId.generate();
     const secret = SessionSecret.generate();
-    await this.sessions.add({
+    const { userId, passwordHash } = checked;
+    const isAdded = await this.sessions.add({
       id,
       userId,
       secretHash: SessionSecretHash.of(secret),
+      passwordHash,
     });
+    if (!isAdded) return "failed";
     return { userId, token: SessionToken.of(id, secret) };
   }
 }

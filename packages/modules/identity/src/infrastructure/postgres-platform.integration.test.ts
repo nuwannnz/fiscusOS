@@ -115,6 +115,7 @@ describe("platform identity in Postgres", () => {
       id,
       userId: admin.id,
       secretHash,
+      passwordHash: hash,
     });
 
     const rows = await queryDatabase(

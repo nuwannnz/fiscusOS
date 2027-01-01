@@ -1,9 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  type Answer,
-  answerInTurn,
-} from "../../api/test/helpers/answer-in-turn.js";
+import type { Answer } from "../../api/test/helpers/answer-in-turn.js";
 import { routes } from "../../routes.js";
 import { openPage } from "../../test/helpers/open-page.js";
 import {
@@ -11,35 +8,14 @@ import {
   NO_CONTENT,
   SIGNED_IN,
 } from "../platform/test/constants/answers.js";
+import { answerPages } from "../platform/test/helpers/answer-pages.js";
 import { ADA, GRACE, listOf } from "./test/constants/users.js";
 
 const heading = (name: string) =>
   screen.findByRole("heading", { level: 1, name });
 
-/** The session and the users are loaded together, so answers go by address. */
-const answerPages = (users: Answer, ...changes: Answer[]) => {
-  const fake = answerInTurn();
-  fake.mockImplementation(async (address, init) => {
-    const answer =
-      init?.method !== "GET"
-        ? changes.shift()
-        : address === "/v1/platform/users"
-          ? users
-          : SIGNED_IN;
-    if (!answer) throw new TypeError("Failed to fetch");
-    return new Response(answer.body ? JSON.stringify(answer.body) : null, {
-      status: answer.status,
-    });
-  });
-  const readChanges = () =>
-    fake.mock.calls
-      .filter(([, init]) => init?.method !== "GET")
-      .map(([address, init]) => [
-        `${init?.method} ${address}`,
-        init?.body && JSON.parse(String(init.body)),
-      ]);
-  return { fake, readChanges };
-};
+const answerUsers = (users: Answer, ...changes: Answer[]) =>
+  answerPages({ "/v1/platform/users": users }, ...changes);
 
 beforeEach(() => {
   vi.stubGlobal("scrollTo", vi.fn());
@@ -52,7 +28,7 @@ const typePassword = async (user: ReturnType<typeof openPage>["user"]) => {
 
 describe("the users page", () => {
   it("lists everyone, and is in the menu of an admin", async () => {
-    answerPages(listOf(ADA, GRACE));
+    answerUsers(listOf(ADA, GRACE));
     openPage(routes, "/platform/users");
 
     await heading("Platform users");
@@ -72,7 +48,7 @@ describe("the users page", () => {
       ...SIGNED_IN,
       body: { user: { ...ADA, role: "platform-staff" } },
     };
-    const { fake } = answerPages(listOf());
+    const { fake } = answerUsers(listOf());
     fake.mockImplementation(async (address) => {
       const { status, body } =
         address === "/v1/platform/users" ? fail("forbidden") : staff;
@@ -89,7 +65,7 @@ describe("the users page", () => {
 
 describe("the invitation form", () => {
   const sendInvitation = async (...answers: Answer[]) => {
-    const api = answerPages(listOf(ADA, GRACE), ...answers);
+    const api = answerUsers(listOf(ADA, GRACE), ...answers);
     const { user } = openPage(routes, "/platform/users/invite");
     await heading("Invite a user");
     await user.type(screen.getByLabelText("Name"), "Grace");
@@ -174,7 +150,7 @@ describe("the invitation form", () => {
 
 describe("a user's page", () => {
   const openGrace = async (...answers: Answer[]) => {
-    const api = answerPages(
+    const api = answerUsers(
       listOf(ADA, { ...GRACE, status: "active" }),
       ...answers,
     );
@@ -236,7 +212,7 @@ describe("a user's page", () => {
   });
 
   it("leads home after an admin changes their own access", async () => {
-    const api = answerPages(listOf(ADA, GRACE), NO_CONTENT);
+    const api = answerUsers(listOf(ADA, GRACE), NO_CONTENT);
     const page = openPage(routes, `/platform/users/${ADA.id}`);
     await heading("Ada");
 
@@ -246,7 +222,7 @@ describe("a user's page", () => {
   });
 
   it("offers nothing for a deactivated user", async () => {
-    answerPages(listOf({ ...GRACE, status: "deactivated" }));
+    answerUsers(listOf({ ...GRACE, status: "deactivated" }));
     openPage(routes, `/platform/users/${GRACE.id}`);
     await heading("Grace");
 
@@ -257,7 +233,7 @@ describe("a user's page", () => {
   });
 
   it("is not found for an unknown user", async () => {
-    answerPages(listOf(ADA));
+    answerUsers(listOf(ADA));
     openPage(routes, "/platform/users/unknown");
 
     expect(await heading("Page not found")).toBeTruthy();

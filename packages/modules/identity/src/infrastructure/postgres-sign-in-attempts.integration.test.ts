@@ -52,6 +52,18 @@ describe("sign-in attempts in Postgres", () => {
     }
   };
 
+  it("counts requests for a password reset apart from signing in", async () => {
+    const requests = new PostgresSignInAttempts(pool, "password-reset");
+    await useFreeAttemptsOfAda();
+    expect(await attempts.start(ADA, HOME)).toBe(false);
+
+    for (const index of numbers(FREE_ATTEMPTS.account)) {
+      expect(await requests.start(ADA, otherAddress(index))).toBe(true);
+    }
+
+    expect(await requests.start(ADA, HOME)).toBe(false);
+  });
+
   it("makes an account wait from any address, and no other account", async () => {
     await useFreeAttemptsOfAda();
 

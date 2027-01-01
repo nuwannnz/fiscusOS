@@ -3,9 +3,10 @@ import {
   platformSessions as table,
   platformUsers,
 } from "@fiscus-os/db";
-import { eq, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, lte, or, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type {
+  ActivePlatformSession,
   NewPlatformSession,
   PlatformSessions,
   UsedPlatformSession,
@@ -15,7 +16,8 @@ import {
   SESSION_TOTAL_LIMIT_MS,
 } from "../domain/constants/session-limits.js";
 import type { Session, SessionUse } from "../domain/session.js";
-import type { SessionId } from "../domain/value-objects/session-id.js";
+import type { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
+import { SessionId } from "../domain/value-objects/session-id.js";
 import { toPlatformUser, USER_COLUMNS } from "./helpers/platform-user-row.js";
 import { toSession, toSessionRow } from "./helpers/session-row.js";
 
@@ -29,7 +31,12 @@ export class PostgresPlatformSessions implements PlatformSessions {
     this.database = drizzle(pool);
   }
 
-  async add({ id, userId, secretHash }: NewPlatformSession): Promise<void> {
+  async add({
+    id,
+    userId,
+    secretHash,
+    passwordHash,
+  }: NewPlatformSession): Promise<boolean> {
     await this.database
       .delete(table)
       .where(
@@ -38,11 +45,50 @@ export class PostgresPlatformSessions implements PlatformSessions {
           lte(table.createdAt, timeBefore(SESSION_TOTAL_LIMIT_MS)),
         ),
       );
-    await this.database.insert(table).values({
-      id: id.toString(),
-      userId: userId.toString(),
-      secretHash: secretHash.reveal(),
+    return this.database.transaction(async (transaction) => {
+      // Replacing the password locks the user too, and then ends their sessions.
+      const [user] = await transaction
+        .select({ id: platformUsers.id })
+        .from(platformUsers)
+        .where(
+          and(
+            eq(platformUsers.id, userId.toString()),
+            eq(platformUsers.passwordHash, passwordHash.reveal()),
+          ),
+        )
+        .for("share");
+      if (!user) return false;
+      await transaction.insert(table).values({
+        id: id.toString(),
+        userId: user.id,
+        secretHash: secretHash.reveal(),
+      });
+      return true;
     });
+  }
+
+  async list(
+    userId: PlatformUserId,
+  ): Promise<readonly ActivePlatformSession[]> {
+    const sessions = await this.database
+      .select({
+        id: table.id,
+        createdAt: table.createdAt,
+        lastUsedAt: table.lastUsedAt,
+      })
+      .from(table)
+      .where(
+        and(
+          eq(table.userId, userId.toString()),
+          gt(table.lastUsedAt, timeBefore(SESSION_IDLE_LIMIT_MS)),
+          gt(table.createdAt, timeBefore(SESSION_TOTAL_LIMIT_MS)),
+        ),
+      )
+      .orderBy(desc(table.lastUsedAt), table.id);
+    return sessions.map(({ id, ...times }) => ({
+      id: SessionId.from(id),
+      ...times,
+    }));
   }
 
   use(
@@ -80,7 +126,13 @@ export class PostgresPlatformSessions implements PlatformSessions {
     });
   }
 
-  async end(id: SessionId): Promise<void> {
-    await this.database.delete(table).where(eq(table.id, id.toString()));
+  async end(userId: PlatformUserId, id: SessionId): Promise<boolean> {
+    const ended = await this.database
+      .delete(table)
+      .where(
+        and(eq(table.id, id.toString()), eq(table.userId, userId.toString())),
+      )
+      .returning({ id: table.id });
+    return ended.length > 0;
   }
 }

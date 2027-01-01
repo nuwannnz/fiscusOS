@@ -14,3 +14,6 @@ export const fail = (code: ErrorCode): Answer => ({
   status: ERRORS[code].status,
   body: { code, message: ERRORS[code].message, requestId: "request-1" },
 });
+
+/** Long enough to be chosen. */
+export const PASSWORD = "correct horse battery";

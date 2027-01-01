@@ -11,7 +11,7 @@ import {
 } from "vitest";
 import { ADMIN, ADMIN_CREDENTIALS } from "./test/constants/platform-admin.js";
 import { assertError } from "./test/helpers/assert-error.js";
-import { createAdmin } from "./test/helpers/create-admin.js";
+import { createAdmin } from "./test/helpers/admin-commands.js";
 import { parseEntries, waitForEntries } from "./test/helpers/read-entries.js";
 import { lengthenWaits } from "./test/helpers/lengthen-waits.js";
 import { startHealthyApi } from "./test/helpers/start-healthy-api.js";

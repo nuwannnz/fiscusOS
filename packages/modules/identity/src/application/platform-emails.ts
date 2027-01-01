@@ -7,4 +7,8 @@ export interface PlatformEmails {
     to: Pick<PlatformUser, "name" | "email">,
     secret: OneTimeSecret,
   ): Promise<boolean>;
+  sendPasswordReset(
+    to: Pick<PlatformUser, "name" | "email">,
+    secret: OneTimeSecret,
+  ): Promise<boolean>;
 }

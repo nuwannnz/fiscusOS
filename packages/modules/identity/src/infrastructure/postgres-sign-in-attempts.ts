@@ -27,18 +27,22 @@ const forgetKnownAddressAt = sql`${currentTime} + ${FORGET_KNOWN_ADDRESS_AFTER_S
 export class PostgresSignInAttempts implements SignInAttempts {
   private readonly database;
 
-  constructor(pool: DatabasePool) {
+  /** Attempts for one purpose do not count for another. */
+  constructor(
+    pool: DatabasePool,
+    private readonly purpose: "sign-in" | "password-reset" = "sign-in",
+  ) {
     this.database = drizzle(pool);
   }
 
   async start(email: EmailAddress, address: NetworkAddress): Promise<boolean> {
     await this.forgetOld();
-    const knownAddress = hashSubject("knownAddress", email, address);
+    const knownAddress = this.hash("knownAddress", email, address);
     const isKnown = await this.isRemembered(knownAddress);
     // Always the address first, so that two attempts cannot block each other.
     const subjects = [
       {
-        subjectHash: hashSubject("address", address),
+        subjectHash: this.hash("address", address),
         freeAttempts: FREE_ATTEMPTS.address,
       },
       isKnown
@@ -47,7 +51,7 @@ export class PostgresSignInAttempts implements SignInAttempts {
             freeAttempts: FREE_ATTEMPTS.knownAddress,
           }
         : {
-            subjectHash: hashSubject("account", email),
+            subjectHash: this.hash("account", email),
             freeAttempts: FREE_ATTEMPTS.account,
           },
     ];
@@ -97,10 +101,10 @@ export class PostgresSignInAttempts implements SignInAttempts {
           attempts: sql`greatest(${table.attempts} - 1, 0)`,
           nextAttemptAt: currentTime,
         })
-        .where(eq(table.subjectHash, hashSubject("address", address)));
+        .where(eq(table.subjectHash, this.hash("address", address)));
       await transaction
         .delete(table)
-        .where(eq(table.subjectHash, hashSubject("account", email)));
+        .where(eq(table.subjectHash, this.hash("account", email)));
       const known = {
         attempts: 0,
         nextAttemptAt: currentTime,
@@ -109,11 +113,18 @@ export class PostgresSignInAttempts implements SignInAttempts {
       await transaction
         .insert(table)
         .values({
-          subjectHash: hashSubject("knownAddress", email, address),
+          subjectHash: this.hash("knownAddress", email, address),
           ...known,
         })
         .onConflictDoUpdate({ target: table.subjectHash, set: known });
     });
+  }
+
+  private hash(...subject: Parameters<typeof hashSubject>): string {
+    // Hashes for signing in stay as they were before there were other purposes.
+    return this.purpose === "sign-in"
+      ? hashSubject(...subject)
+      : hashSubject(...subject, this.purpose);
   }
 
   private async isRemembered(subjectHash: string): Promise<boolean> {

@@ -10,11 +10,7 @@ import {
 import { ApiError, Route } from "@fiscus-os/contracts/nest";
 import { Controller, Inject } from "@nestjs/common";
 import { REQUEST } from "@nestjs/core";
-import {
-  CheckPlatformPassword,
-  NetworkAddress,
-  Password,
-} from "../application/check-platform-password.js";
+import { CheckPlatformPassword } from "../application/check-platform-password.js";
 import { InvalidValueError } from "../application/find-platform-session.js";
 import {
   EmailAddress,
@@ -27,8 +23,8 @@ import {
   PlatformUserId,
 } from "../application/manage-platform-users.js";
 import { CODE_BY_REFUSAL } from "./constants/code-by-refusal.js";
+import { confirmPassword } from "./helpers/confirm-password.js";
 import { readFields } from "./helpers/read-fields.js";
-import { sessionOf } from "./helpers/session-of.js";
 import type { PlatformRequest } from "./platform-request.js";
 
 const readUserId = (text: string): PlatformUserId => {
@@ -120,15 +116,8 @@ export class PlatformUsersController {
     this.finish(await this.manageUsers.deactivate(id));
   }
 
-  /** Before a sensitive action, because a session can be stolen or left open. */
-  private async confirmPassword(text: string): Promise<void> {
-    const result = await this.checkPassword.execute(
-      sessionOf(this.request).user.email,
-      Password.from(text),
-      NetworkAddress.from(this.request.ip ?? ""),
-    );
-    if (result === "too_soon") throw new ApiError("too_many_attempts");
-    if (result === "failed") throw new ApiError("wrong_password");
+  private confirmPassword(text: string) {
+    return confirmPassword(this.checkPassword, this.request, text);
   }
 
   private finish(change: PlatformUserChange): undefined {

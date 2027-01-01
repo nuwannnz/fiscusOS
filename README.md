@@ -51,7 +51,7 @@ They exist only in the Postgres that `pnpm dev` starts. Starting again keeps any
 - `pnpm db:migrate` applies pending migrations as the migration role. It refuses, and changes nothing, if an applied migration was changed or removed, or if a pending one is dated earlier than one already applied.
 - `pnpm db:generate --name <name>` creates a migration after a schema change. Add `--custom` for an empty file to write SQL by hand.
 
-To run them, or the command below, yourself against the Postgres from `pnpm dev`, set these local-only values:
+To run them, or the commands below, yourself against the Postgres from `pnpm dev`, set these local-only values:
 
 ```bash
 export DATABASE_ADMIN_URL=postgres://postgres:local-only@localhost:5432/postgres
@@ -75,6 +75,12 @@ It asks for a password of at least 15 characters, without showing it. A script c
 The admin signs in at `/platform/sign-in` in the web app.
 
 Once signed in, the admin invites other platform users from the Users page. Each gets an email with a link, which works once, for 72 hours.
+
+A platform user who forgets their password asks for a link on the sign-in page. If email is unavailable, set a new password for an admin with this command, which needs only `DATABASE_PLATFORM_URL`. It asks for the password in the same way, and signs the admin out everywhere:
+
+```bash
+pnpm platform:reset-admin-password --email ada@example.com
+```
 
 ## Email
 

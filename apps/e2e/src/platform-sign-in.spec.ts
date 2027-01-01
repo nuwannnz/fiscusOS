@@ -54,6 +54,10 @@ test("a platform user signs in and out by keyboard, and a copied cookie then sto
   expect(await readSession()).toBe(200);
 
   await page.getByRole("button", { name: "Account" }).press("Enter");
+  await expect(
+    page.getByRole("menuitem", { name: "Your account" }),
+  ).toBeFocused();
+  await page.keyboard.press("ArrowDown");
   await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeFocused();
   await page.keyboard.press("Enter");
 

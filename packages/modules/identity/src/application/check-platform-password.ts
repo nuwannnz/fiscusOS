@@ -1,8 +1,8 @@
 import type { EmailAddress } from "../domain/value-objects/email-address.js";
 import { NetworkAddress } from "../domain/value-objects/network-address.js";
 import { Password } from "../domain/value-objects/password.js";
-import type { PlatformUserId } from "../domain/value-objects/platform-user-id.js";
 import type { PasswordHasher } from "./password-hasher.js";
+import type { CheckedPassword } from "./platform-passwords.js";
 import type { PlatformUsers } from "./platform-users.js";
 import type { SignInAttempts } from "./sign-in-attempts.js";
 
@@ -26,7 +26,7 @@ export class CheckPlatformPassword {
     email: EmailAddress,
     password: Password,
     address: NetworkAddress,
-  ): Promise<PlatformUserId | PasswordRefusal> {
+  ): Promise<CheckedPassword | PasswordRefusal> {
     if (!(await this.attempts.start(email, address))) return "too_soon";
 
     const credentials = await this.users.findCredentials(email);
@@ -39,6 +39,6 @@ export class CheckPlatformPassword {
     }
 
     await this.attempts.succeed(email, address);
-    return credentials.userId;
+    return credentials;
   }
 }

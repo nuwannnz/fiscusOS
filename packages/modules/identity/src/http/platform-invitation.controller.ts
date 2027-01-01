@@ -8,21 +8,9 @@ import { Controller, Inject } from "@nestjs/common";
 import {
   AcceptPlatformInvitation,
   NewPassword,
-  OneTimeSecret,
 } from "../application/accept-platform-invitation.js";
-import { InvalidValueError } from "../application/find-platform-session.js";
 import { readFields } from "./helpers/read-fields.js";
-
-const readSecret = (text: string): OneTimeSecret => {
-  try {
-    return OneTimeSecret.from(text);
-  } catch (error) {
-    // Part of the link is missing, and only a new one helps.
-    if (error instanceof InvalidValueError)
-      throw new ApiError("link_not_valid");
-    throw error;
-  }
-};
+import { readSecret } from "./helpers/read-secret.js";
 
 @Controller()
 export class PlatformInvitationController {

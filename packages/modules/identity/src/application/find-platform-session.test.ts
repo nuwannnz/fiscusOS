@@ -37,7 +37,7 @@ const find = async (session: Session | undefined, user = USER) => {
   const use = vi.fn<PlatformSessions["use"]>(
     async (_id, decide) => session && { user, use: decide(session, NOW) },
   );
-  const sessions = { use, add: vi.fn(), end: vi.fn() };
+  const sessions = { use, add: vi.fn(), list: vi.fn(), end: vi.fn() };
   const found = await new FindPlatformSession(sessions).execute(TOKEN);
   return { found, use };
 };

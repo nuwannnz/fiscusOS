@@ -1,16 +1,20 @@
 import {
   AcceptPlatformInvitation,
+  ChangePlatformPassword,
   CheckPlatformPassword,
-  EndPlatformSession,
   FindPlatformSession,
   InvitePlatformUser,
   type ManagedPlatformUsers,
+  ManagePlatformSessions,
   ManagePlatformUsers,
   type PasswordHasher,
   type PlatformEmails,
   type PlatformInvitations,
+  type PlatformPasswords,
   type PlatformSessions,
   type PlatformUsers,
+  RequestPasswordReset,
+  ResetPlatformPassword,
   type SignInAttempts,
   SignInPlatformUser,
 } from "@fiscus-os/identity";
@@ -22,6 +26,9 @@ export interface IdentityPorts {
   readonly invitations: PlatformInvitations;
   readonly sessions: PlatformSessions;
   readonly attempts: SignInAttempts;
+  readonly passwords: PlatformPasswords;
+  /** Requests for a password reset, counted like attempts to sign in. */
+  readonly resetRequests: SignInAttempts;
   readonly hasher: PasswordHasher;
   readonly emails: PlatformEmails;
 }
@@ -33,6 +40,8 @@ export const createIdentity = ({
   invitations,
   sessions,
   attempts,
+  passwords,
+  resetRequests,
   hasher,
   emails,
 }: IdentityPorts) => {
@@ -45,7 +54,14 @@ export const createIdentity = ({
     checkPlatformPassword,
     signInPlatformUser: new SignInPlatformUser(checkPlatformPassword, sessions),
     platformAccess: new PlatformAccess(new FindPlatformSession(sessions)),
-    endPlatformSession: new EndPlatformSession(sessions),
+    managePlatformSessions: new ManagePlatformSessions(sessions),
+    changePlatformPassword: new ChangePlatformPassword(passwords, hasher),
+    requestPasswordReset: new RequestPasswordReset(
+      passwords,
+      emails,
+      resetRequests,
+    ),
+    resetPlatformPassword: new ResetPlatformPassword(passwords, hasher),
     managePlatformUsers: new ManagePlatformUsers(managedUsers),
     invitePlatformUser: new InvitePlatformUser(invitations, emails),
     acceptPlatformInvitation: new AcceptPlatformInvitation(invitations, hasher),

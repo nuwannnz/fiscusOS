@@ -18,7 +18,8 @@ const USED = {
 
 /** Accepts every well-formed cookie. */
 export const SIGNED_IN: PlatformSessions = {
-  add: async () => {},
+  add: async () => true,
+  list: async () => [],
   use: async () => USED,
-  end: async () => {},
+  end: async () => true,
 };

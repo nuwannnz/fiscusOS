@@ -1,7 +1,8 @@
-import { Button, Card, Notice } from "@fiscus-os/ui";
+import { Button, Card, Notice, TextLink } from "@fiscus-os/ui";
 import { useFetcher, useSearchParams } from "react-router";
 import { FailureNotice } from "../../shell/failure-notice.js";
 import { Page } from "../../shell/page.js";
+import { PLATFORM_FORGOTTEN_PASSWORD } from "./constants/platform.js";
 import type { signIn } from "./platform-actions.js";
 import { SignInForm } from "./sign-in-form.js";
 
@@ -34,6 +35,11 @@ export const PlatformSignInPage = () => {
           </Button>
         </SignInForm>
       </Card>
+      <p>
+        <TextLink href={PLATFORM_FORGOTTEN_PASSWORD}>
+          Forgotten your password?
+        </TextLink>
+      </p>
     </Page>
   );
 };
