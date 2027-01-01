@@ -6,6 +6,7 @@ import type { NewPlatformSession } from "./platform-sessions.js";
 import type { PlatformCredentials } from "./platform-users.js";
 import {
   EmailAddress,
+  NetworkAddress,
   Password,
   SignInPlatformUser,
 } from "./sign-in-platform-user.js";
@@ -17,26 +18,42 @@ const ACTIVE: PlatformCredentials = {
   passwordHash: PasswordHash.from("$argon2id$right"),
 };
 
+const EMAIL = EmailAddress.from("ada@example.com");
+const ADDRESS = NetworkAddress.from("192.0.2.1");
+
 const signIn = async (
   password: string,
   credentials: PlatformCredentials | undefined,
+  isAllowed = true,
 ) => {
   const sessions: NewPlatformSession[] = [];
   const verify = vi.fn(fakeHasher.verify);
+  const attempts = {
+    start: vi.fn(async () => isAllowed),
+    succeed: vi.fn(async () => {}),
+  };
   const result = await new SignInPlatformUser(
     { findCredentials: async () => credentials, addFirstAdmin: vi.fn() },
-    { add: async (session) => void sessions.push(session) },
+    {
+      add: async (session) => void sessions.push(session),
+      findUser: vi.fn(),
+      end: vi.fn(),
+    },
     { ...fakeHasher, verify },
-  ).execute(EmailAddress.from("ada@example.com"), Password.from(password));
-  return { result, sessions, verify };
+    attempts,
+  ).execute(EMAIL, Password.from(password), ADDRESS);
+  const signedIn = typeof result === "string" ? undefined : result;
+  return { result, signedIn, sessions, verify, attempts };
 };
 
 describe("SignInPlatformUser", () => {
   it("starts a session, and stores only the hash of the secret it returns", async () => {
-    const { result, sessions } = await signIn("right", ACTIVE);
+    const { signedIn, sessions, attempts } = await signIn("right", ACTIVE);
 
-    const [id, secret = ""] = result?.token.reveal().split(".") ?? [];
-    expect(result?.userId).toBe(ACTIVE.userId);
+    const [id, secret = ""] = signedIn?.token.reveal().split(".") ?? [];
+    expect(signedIn?.userId).toBe(ACTIVE.userId);
+    expect(attempts.start).toHaveBeenCalledWith(EMAIL, ADDRESS);
+    expect(attempts.succeed).toHaveBeenCalledWith(EMAIL, ADDRESS);
     expect(sessions).toHaveLength(1);
     expect(sessions[0]?.userId).toBe(ACTIVE.userId);
     expect(sessions[0]?.id.toString()).toBe(id);
@@ -51,8 +68,8 @@ describe("SignInPlatformUser", () => {
       signIn("right", ACTIVE),
     ]);
 
-    expect(first.result?.token.reveal()).not.toBe(
-      second.result?.token.reveal(),
+    expect(first.signedIn?.token.reveal()).not.toBe(
+      second.signedIn?.token.reveal(),
     );
   });
 
@@ -65,13 +82,25 @@ describe("SignInPlatformUser", () => {
     ],
     ["an unknown email address", "right", undefined],
   ])(
-    "returns nothing for %s, after the same password check",
+    "refuses %s, after the same password check",
     async (_reason, password, credentials) => {
-      const { result, sessions, verify } = await signIn(password, credentials);
+      const { result, sessions, verify, attempts } = await signIn(
+        password,
+        credentials,
+      );
 
-      expect(result).toBeUndefined();
+      expect(result).toBe("failed");
+      expect(attempts.succeed).not.toHaveBeenCalled();
       expect(sessions).toEqual([]);
       expect(verify).toHaveBeenCalledOnce();
     },
   );
+
+  it("does not check the password of an attempt that comes too soon", async () => {
+    const { result, sessions, verify } = await signIn("right", ACTIVE, false);
+
+    expect(result).toBe("too_soon");
+    expect(sessions).toEqual([]);
+    expect(verify).not.toHaveBeenCalled();
+  });
 });

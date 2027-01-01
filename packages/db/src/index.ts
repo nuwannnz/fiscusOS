@@ -5,5 +5,9 @@ export {
   runForOrganisation,
   type OrganisationTransaction,
 } from "./run-for-organisation.js";
-export { platformSessions, platformUsers } from "./schema.js";
+export {
+  platformSessions,
+  platformSignInAttempts,
+  platformUsers,
+} from "./schema.js";
 export { applicationUrl, platformUrl } from "./settings.js";

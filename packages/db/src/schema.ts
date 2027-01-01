@@ -1,6 +1,8 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -56,6 +58,27 @@ export const platformSessions = pgTable(
     check(
       "platform_sessions_secret_hash_check",
       sql`${secretHash} ~ '^[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+/** Recent attempts to sign in, and the addresses that accounts signed in from. */
+export const platformSignInAttempts = pgTable(
+  "platform_sign_in_attempts",
+  {
+    subjectHash: text("subject_hash").primaryKey(),
+    attempts: integer().notNull(),
+    nextAttemptAt: timestamp("next_attempt_at", {
+      withTimezone: true,
+    }).notNull(),
+    forgetAt: timestamp("forget_at", { withTimezone: true }).notNull(),
+  },
+  ({ subjectHash, forgetAt }) => [
+    index("platform_sign_in_attempts_forget_at_index").on(forgetAt),
+    // A plain email or network address can never be stored by mistake.
+    check(
+      "platform_sign_in_attempts_subject_hash_check",
+      sql`${subjectHash} ~ '^[0-9a-f]{64}$'`,
     ),
   ],
 );

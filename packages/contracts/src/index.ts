@@ -9,6 +9,10 @@ export {
 } from "./error-format.js";
 export { numberFromText } from "./number-from-text.js";
 export { openApiRoute } from "./openapi-route.js";
+export {
+  platformSessionRoute,
+  platformSignOutRoute,
+} from "./platform-session-routes.js";
 export { platformSignInRoute } from "./platform-sign-in-route.js";
 export type { RouteAccess } from "./route-access.js";
 export { statusRoute } from "./status-route.js";

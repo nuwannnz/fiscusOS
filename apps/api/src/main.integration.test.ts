@@ -70,6 +70,7 @@ describe("API process with its database", () => {
       "/v1/openapi.json",
       "/v1/status",
       "/v1/platform/sessions",
+      "/v1/platform/sessions/current",
     ]);
   });
 

@@ -29,6 +29,13 @@
       "when": 1798784232613,
       "tag": "0003_add_platform_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798788496812,
+      "tag": "0004_add_platform_sign_in_attempts",
+      "breakpoints": true
     }
   ]
 }
